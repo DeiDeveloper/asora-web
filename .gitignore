@@ -1,0 +1,5 @@
+asora-admin/.env
+asora-admin/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

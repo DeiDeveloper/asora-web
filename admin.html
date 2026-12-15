@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administración · ASORA Paraguay</title>
+    <style>
+        :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#17231d;background:#f3f6f4;font-synthesis:none}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh}
+        button,input,select,textarea{font:inherit}
+        button{cursor:pointer}
+        .shell{max-width:1280px;margin:auto;padding:28px 20px 60px}
+        .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+        .brand{display:flex;align-items:center;gap:14px}
+        .brand img{width:128px;height:56px;object-fit:contain;background:#fff;border:1px solid #e1e9e3;border-radius:12px;padding:5px}
+        .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#38815a}
+        h1{font-size:25px;line-height:1.15;margin:4px 0 0}
+        h2{font-size:19px;margin:0}
+        .muted{color:#69766e;font-size:13px;line-height:1.6}
+        .card{background:#fff;border:1px solid #e0e8e2;border-radius:18px;box-shadow:0 6px 24px #17231d08}
+        .login{max-width:440px;margin:10vh auto;padding:30px}
+        .login h1{margin-bottom:8px}
+        label{display:block;font-size:12px;font-weight:700;color:#39473e;margin:13px 0 6px}
+        input,select,textarea{width:100%;border:1px solid #d5dfd8;border-radius:10px;padding:11px 12px;background:#fff;color:#17231d}
+        textarea{resize:vertical;min-height:78px}
+        input:focus,select:focus,textarea:focus{outline:3px solid #2e8b5730;border-color:#38815a}
+        .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:750;background:#226c43;color:white;transition:.15s}
+        .btn:hover{background:#174d30}
+        .btn:disabled{opacity:.55;cursor:not-allowed}
+        .btn.secondary{background:#eef4ef;color:#245a3b;border:1px solid #d6e5d9}
+        .btn.danger{background:#fff1f0;color:#a9322a;border:1px solid #f2cfcb}
+        .btn.small{padding:7px 10px;font-size:12px}
+        .top-actions{display:flex;align-items:center;gap:10px}
+        .connection{font-size:12px;font-weight:700;color:#2e744a;display:flex;align-items:center;gap:7px}
+        .dot{width:8px;height:8px;border-radius:50%;background:#32a05f}
+        .offline .dot{background:#c78b15}
+        .tabs{display:flex;gap:8px;overflow:auto;margin:0 0 20px;padding:4px}
+        .tab{white-space:nowrap;border:1px solid transparent;background:transparent;color:#5c6a61;padding:10px 14px;border-radius:10px;font-weight:750}
+        .tab.active{background:#e5f1e8;color:#1c6139;border-color:#d0e5d5}
+        .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+        .stat{padding:19px}
+        .stat span{font-size:12px;color:#637168;font-weight:650}
+        .stat strong{display:block;font-size:28px;margin-top:8px;color:#1d603a}
+        .panel{padding:22px}
+        .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+        .panel-head p{margin:6px 0 0}
+        .event-layout{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:18px}
+        .event-form{padding:18px;border:1px solid #e2eae4;border-radius:14px;background:#fbfcfb}
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+        .span-2{grid-column:span 2}
+        .table-wrap{overflow:auto;border:1px solid #e5ebe6;border-radius:13px}
+        table{width:100%;border-collapse:collapse;min-width:720px}
+        th,td{text-align:left;padding:12px 13px;border-bottom:1px solid #edf1ee;vertical-align:top;font-size:12px}
+        th{background:#f8faf8;color:#647168;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+        tr:last-child td{border-bottom:0}
+        .title-cell{font-weight:750;color:#25382b}
+        .badge{display:inline-flex;padding:4px 8px;border-radius:99px;background:#fff4da;color:#8a5a08;font-size:10px;font-weight:800}
+        .badge.green{background:#e5f4e9;color:#22683f}
+        .badge.red{background:#ffeded;color:#a43731}
+        .row-actions{display:flex;gap:6px;align-items:center}
+        .row-actions select{width:auto;padding:6px 8px;font-size:11px}
+        .empty{padding:32px;text-align:center;color:#718077;font-size:13px}
+        .notice{min-height:20px;font-size:12px;color:#a33a32;margin-top:10px}
+        .notice.ok{color:#287348}
+        .help{font-size:11px;color:#6b786f;margin:6px 0}
+        .toolbar{display:flex;gap:8px}
+        .hidden{display:none!important}
+        @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.event-layout{grid-template-columns:1fr}}
+        @media(max-width:560px){.shell{padding:18px 12px 40px}.topbar{align-items:flex-start}.brand img{width:100px;height:48px}.topbar h1{font-size:20px}.connection{display:none}.panel{padding:15px}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:23px}.form-grid{grid-template-columns:1fr}.span-2{grid-column:auto}.top-actions .btn{padding:8px 10px}}
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <section id="login-view" class="login card">
+            <div class="brand">
+                <img src="/asora-logo.png" alt="ASORA Paraguay">
+                <div><div class="eyebrow">Consola privada</div><h1>Administración ASORA</h1></div>
+            </div>
+            <p class="muted">Ingresá con la contraseña administrativa. Esta consola contiene datos privados de reservas y reportes.</p>
+            <form id="login-form">
+                <label for="admin-password">Contraseña de administración</label>
+                <input id="admin-password" type="password" autocomplete="current-password" required minlength="16">
+                <button class="btn" type="submit" style="width:100%;margin-top:16px">Iniciar sesión</button>
+                <div id="login-notice" class="notice" role="status"></div>
+            </form>
+        </section>
+
+        <section id="admin-view" class="hidden">
+            <header class="topbar">
+                <div class="brand">
+                    <img src="/asora-logo.png" alt="ASORA Paraguay">
+                    <div><div class="eyebrow">Consola privada</div><h1>Administración ASORA</h1></div>
+                </div>
+                <div class="top-actions">
+                    <div id="connection-status" class="connection"><span class="dot"></span><span>En vivo</span></div>
+                    <button id="export-button" class="btn secondary">Exportar CSV</button>
+                    <button id="logout-button" class="btn secondary">Cerrar sesión</button>
+                </div>
+            </header>
+
+            <div class="stats">
+                <article class="card stat"><span>Avistamientos</span><strong id="stat-sightings">0</strong></article>
+                <article class="card stat"><span>Pendientes de revisión</span><strong id="stat-pending-sightings">0</strong></article>
+                <article class="card stat"><span>Actividades próximas</span><strong id="stat-events">0</strong></article>
+                <article class="card stat"><span>Reservas pendientes</span><strong id="stat-bookings">0</strong></article>
+            </div>
+
+            <nav class="tabs" aria-label="Administración">
+                <button class="tab active" data-view="sightings">Avistamientos</button>
+                <button class="tab" data-view="events">Agenda y talleres</button>
+                <button class="tab" data-view="reservations">Reservas</button>
+            </nav>
+
+            <section id="view-sightings" class="card panel">
+                <div class="panel-head">
+                    <div><h2>Reportes de avistamientos</h2><p class="muted">Solo aparecen reportes enviados por usuarios. Los nuevos llegan en vivo.</p></div>
+                    <div class="toolbar"><select id="sighting-filter" aria-label="Filtrar reportes">
+                        <option value="all">Todos</option><option value="pending">Pendientes</option><option value="reviewed">Revisados</option><option value="rejected">Descartados</option>
+                    </select></div>
+                </div>
+                <div id="sightings-table" class="table-wrap"></div>
+            </section>
+
+            <section id="view-events" class="card panel hidden">
+                <div class="panel-head">
+                    <div><h2>Agenda, visitas y talleres</h2><p class="muted">Publicá fechas reales; el sitio solo mostrará actividades activas y futuras.</p></div>
+                </div>
+                <div class="event-layout">
+                    <form id="event-form" class="event-form">
+                        <h2 style="font-size:15px">Crear actividad</h2>
+                        <div class="form-grid">
+                            <div>
+                                <label for="event-kind">Tipo</label>
+                                <select id="event-kind" name="kind" required><option value="visita">Visita guiada</option><option value="taller">Taller educativo</option></select>
+                            </div>
+                            <div>
+                                <label for="event-title">Título</label>
+                                <input id="event-title" name="title" maxlength="160" required placeholder="Visita guiada ASORA">
+                            </div>
+                            <div class="span-2">
+                                <label for="event-start">Fecha y hora</label>
+                                <input id="event-start" name="starts_at" type="datetime-local" required>
+                            </div>
+                            <div>
+                                <label for="event-duration">Duración (min)</label>
+                                <input id="event-duration" name="duration_minutes" type="number" min="15" max="600" value="60" required>
+                            </div>
+                            <div>
+                                <label for="event-contribution">Aporte general (Gs.)</label>
+                                <input id="event-contribution" name="contribution_gs" type="number" min="0" step="1000" value="40000" required>
+                            </div>
+                            <div>
+                                <label for="event-special">Opción especial (Gs.)</label>
+                                <input id="event-special" name="special_contribution_gs" type="number" min="0" step="1000" placeholder="Opcional">
+                            </div>
+                            <div>
+                                <label for="event-capacity">Cupos (opcional)</label>
+                                <input id="event-capacity" name="capacity" type="number" min="1" max="10000" placeholder="Sin límite">
+                            </div>
+                            <div class="span-2">
+                                <label for="event-location">Ubicación</label>
+                                <input id="event-location" name="location" maxlength="180" placeholder="Luque, Central">
+                            </div>
+                            <div class="span-2">
+                                <label for="event-description">Descripción</label>
+                                <textarea id="event-description" name="description" maxlength="1500" placeholder="Información útil para participantes"></textarea>
+                            </div>
+                            <div class="span-2"><button class="btn" type="submit" style="width:100%;margin-top:12px">Publicar en la web</button></div>
+                        </div>
+                        <p class="help">Las visitas duran 60 min y los talleres 120 min por defecto. Podés cambiarlo.</p>
+                        <div id="event-notice" class="notice" role="status"></div>
+                    </form>
+                    <div>
+                        <h2 style="font-size:15px;margin-bottom:12px">Actividades registradas</h2>
+                        <div id="events-table" class="table-wrap"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-reservations" class="card panel hidden">
+                <div class="panel-head">
+                    <div><h2>Reservas recibidas</h2><p class="muted">Confirmá o cancelá reservas; el total se calcula en el servidor.</p></div>
+                </div>
+                <div id="reservations-table" class="table-wrap"></div>
+            </section>
+            <div id="dashboard-notice" class="notice" role="status"></div>
+        </section>
+    </main>
+
+    <script>
+        const $ = selector => document.querySelector(selector);
+        let sightings = [];
+        let events = [];
+        let reservations = [];
+        let activeView = 'sightings';
+        let liveConnection;
+
+        async function api(path, options = {}) {
+            const response = await fetch(path, {
+                credentials: 'same-origin',
+                ...options,
+                headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+            });
+            let body = {};
+            try { body = await response.json(); } catch { body = {}; }
+            if (!response.ok) {
+                const error = new Error(body.error || `Error HTTP ${response.status}`);
+                error.status = response.status;
+                throw error;
+            }
+            return body;
+        }
+
+        function escapeHtml(value) {
+            const span = document.createElement('span');
+            span.textContent = String(value ?? '');
+            return span.innerHTML;
+        }
+
+        function formatDate(value) {
+            if (!value) return '—';
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-PY');
+        }
+
+        function formatMoney(value) {
+            return `${Number(value || 0).toLocaleString('es-PY')} Gs.`;
+        }
+
+        function notice(selector, message, ok = false) {
+            const element = $(selector);
+            element.textContent = message;
+            element.classList.toggle('ok', ok);
+        }
+
+        function renderStats(overview) {
+            $('#stat-sightings').textContent = overview.sightings;
+            $('#stat-pending-sightings').textContent = overview.pendingSightings;
+            $('#stat-events').textContent = overview.upcomingEvents;
+            $('#stat-bookings').textContent = overview.pendingReservations;
+        }
+
+        async function refreshDashboard() {
+            const [overview, sightingResult, eventResult, reservationResult] = await Promise.all([
+                api('/api/admin/overview'),
+                api('/api/admin/sightings'),
+                api('/api/admin/events'),
+                api('/api/admin/reservations')
+            ]);
+            renderStats(overview);
+            sightings = sightingResult.sightings;
+            events = eventResult.events;
+            reservations = reservationResult.reservations;
+            renderSightings();
+            renderEvents();
+            renderReservations();
+        }
+
+        function renderSightings() {
+            const filter = $('#sighting-filter').value;
+            const filtered = sightings.filter(item => filter === 'all' || item.status === filter);
+            if (!filtered.length) {
+                $('#sightings-table').innerHTML = '<div class="empty">No hay reportes en esta vista.</div>';
+                return;
+            }
+            $('#sightings-table').innerHTML = `<table><thead><tr><th>Reporte</th><th>Ubicación</th><th>Observación</th><th>Fecha</th><th>Estado / acciones</th></tr></thead><tbody>${filtered.map(item => `
+                <tr>
+                    <td><div class="title-cell">${escapeHtml(item.species)} · ${escapeHtml(item.count)} ejemplar(es)</div><div class="muted">${escapeHtml(item.observer)}</div>${item.image_data ? `<a href="${escapeHtml(item.image_data)}" target="_blank" rel="noopener noreferrer">Ver evidencia</a>` : ''}</td>
+                    <td>${escapeHtml(item.location)}<div class="muted">${Number(item.lat).toFixed(5)}, ${Number(item.lng).toFixed(5)}</div><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}">Abrir mapa</a></td>
+                    <td>${escapeHtml([item.behavior,item.notes].filter(Boolean).join(' · ') || 'Sin notas')}</td>
+                    <td>${formatDate(item.observed_at || item.created_at)}</td>
+                    <td><div class="row-actions"><select aria-label="Estado del reporte" onchange="changeSightingStatus('${escapeHtml(item.id)}',this.value)">
+                        <option value="pending" ${item.status==='pending'?'selected':''}>Pendiente</option>
+                        <option value="reviewed" ${item.status==='reviewed'?'selected':''}>Revisado</option>
+                        <option value="rejected" ${item.status==='rejected'?'selected':''}>Descartado</option>
+                    </select><button class="btn danger small" onclick="deleteSighting('${escapeHtml(item.id)}')">Eliminar</button></div></td>
+                </tr>`).join('')}</tbody></table>`;
+        }
+
+        function renderEvents() {
+            if (!events.length) {
+                $('#events-table').innerHTML = '<div class="empty">Todavía no hay actividades. Creá una para publicarla en la web.</div>';
+                return;
+            }
+            $('#events-table').innerHTML = `<table><thead><tr><th>Actividad</th><th>Fecha</th><th>Aporte</th><th>Estado</th><th></th></tr></thead><tbody>${events.map(event => `
+                <tr>
+                    <td><div class="title-cell">${escapeHtml(event.title)}</div><div class="muted">${event.kind==='visita'?'Visita guiada':'Taller educativo'} · ${escapeHtml(event.duration_minutes)} min · ${escapeHtml(event.location || 'Ubicación por coordinar')}</div></td>
+                    <td>${formatDate(event.starts_at)}</td>
+                    <td>${formatMoney(event.contribution_gs)}${event.special_contribution_gs ? `<div class="muted">Especial: ${formatMoney(event.special_contribution_gs)}</div>` : ''}</td>
+                    <td><span class="badge ${event.active?'green':'red'}">${event.active?'Publicada':'Pausada'}</span></td>
+                    <td><button class="btn secondary small" onclick="toggleEvent('${escapeHtml(event.id)}',${event.active?'false':'true'})">${event.active?'Pausar':'Reactivar'}</button></td>
+                </tr>`).join('')}</tbody></table>`;
+        }
+
+        function renderReservations() {
+            if (!reservations.length) {
+                $('#reservations-table').innerHTML = '<div class="empty">Todavía no se recibieron reservas.</div>';
+                return;
+            }
+            $('#reservations-table').innerHTML = `<table><thead><tr><th>Actividad / fecha</th><th>Contacto</th><th>Participantes</th><th>Total</th><th>Estado</th></tr></thead><tbody>${reservations.map(item => `
+                <tr>
+                    <td><div class="title-cell">${escapeHtml(item.event_title)}</div><div class="muted">${formatDate(item.event_starts_at)}</div></td>
+                    <td>${escapeHtml(item.name)}<div class="muted">${escapeHtml(item.phone)}</div></td>
+                    <td>${escapeHtml(item.people)} · ${item.tier==='special'?'Opción especial':'General'}</td>
+                    <td>${formatMoney(item.total_gs)}</td>
+                    <td><select aria-label="Estado de reserva" onchange="changeReservationStatus('${escapeHtml(item.id)}',this.value)">
+                        <option value="pending" ${item.status==='pending'?'selected':''}>Pendiente</option>
+                        <option value="confirmed" ${item.status==='confirmed'?'selected':''}>Confirmada</option>
+                        <option value="cancelled" ${item.status==='cancelled'?'selected':''}>Cancelada</option>
+                    </select></td>
+                </tr>`).join('')}</tbody></table>`;
+        }
+
+        async function changeSightingStatus(id, status) {
+            try {
+                await api(`/api/admin/sightings/${encodeURIComponent(id)}`, { method:'PATCH', body:JSON.stringify({status}) });
+                await refreshDashboard();
+            } catch (error) { notice('#dashboard-notice', error.message); }
+        }
+
+        async function deleteSighting(id) {
+            if (!confirm('¿Eliminar este reporte de forma permanente?')) return;
+            try {
+                await api(`/api/admin/sightings/${encodeURIComponent(id)}`, { method:'DELETE' });
+                await refreshDashboard();
+                notice('#dashboard-notice', 'Reporte eliminado.', true);
+            } catch (error) { notice('#dashboard-notice', error.message); }
+        }
+
+        async function toggleEvent(id, active) {
+            try {
+                await api(`/api/admin/events/${encodeURIComponent(id)}`, { method:'PATCH', body:JSON.stringify({active}) });
+                await refreshDashboard();
+                notice('#dashboard-notice', active ? 'Actividad publicada.' : 'Actividad pausada.', true);
+            } catch (error) { notice('#dashboard-notice', error.message); }
+        }
+
+        async function changeReservationStatus(id, status) {
+            try {
+                await api(`/api/admin/reservations/${encodeURIComponent(id)}`, { method:'PATCH', body:JSON.stringify({status}) });
+                await refreshDashboard();
+            } catch (error) { notice('#dashboard-notice', error.message); }
+        }
+
+        function connectLiveUpdates() {
+            liveConnection = new EventSource('/api/admin/stream');
+            liveConnection.addEventListener('init', async () => {
+                $('#connection-status').classList.remove('offline');
+                try { await refreshDashboard(); } catch (error) { notice('#dashboard-notice', error.message); }
+            });
+            for (const eventName of ['sighting:new','sighting:updated','sighting:deleted','booking:new','booking:updated','agenda:updated']) {
+                liveConnection.addEventListener(eventName, () => {
+                    refreshDashboard().catch(error => notice('#dashboard-notice', error.message));
+                });
+            }
+            liveConnection.onerror = () => $('#connection-status').classList.add('offline');
+        }
+
+        function downloadCsv() {
+            const rows = [['tipo','id','fecha','detalle','ubicación/actividad','estado']];
+            for (const item of sightings) rows.push(['avistamiento',item.id,item.created_at,`${item.species} (${item.count})`,item.location,item.status]);
+            for (const item of reservations) rows.push(['reserva',item.id,item.created_at,`${item.name} (${item.people})`,item.event_title,item.status]);
+            const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"','""')}"`).join(',')).join('\r\n');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+            link.download = 'asora-reportes-y-reservas.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        $('#login-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            notice('#login-notice','');
+            try {
+                await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('#admin-password').value})});
+                $('#login-view').classList.add('hidden');
+                $('#admin-view').classList.remove('hidden');
+                await refreshDashboard();
+                connectLiveUpdates();
+            } catch (error) { notice('#login-notice',error.message); }
+        });
+
+        $('#logout-button').addEventListener('click', async () => {
+            try {
+                await api('/api/admin/logout',{method:'POST',body:'{}'});
+                if (liveConnection) liveConnection.close();
+                $('#admin-view').classList.add('hidden');
+                $('#login-view').classList.remove('hidden');
+                $('#admin-password').value = '';
+            } catch (error) {
+                notice('#dashboard-notice',error.message);
+            }
+        });
+
+        $('#event-kind').addEventListener('change', () => {
+            const workshop = $('#event-kind').value === 'taller';
+            $('#event-duration').value = workshop ? 120 : 60;
+            $('#event-title').placeholder = workshop ? 'Taller educativo ASORA' : 'Visita guiada ASORA';
+            $('#event-special').value = workshop ? '50000' : '';
+        });
+
+        $('#event-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const formElement = event.currentTarget;
+            const form = new FormData(formElement);
+            const payload = Object.fromEntries(form.entries());
+            try {
+                payload.starts_at = new Date(payload.starts_at).toISOString();
+                await api('/api/admin/events',{method:'POST',body:JSON.stringify(payload)});
+                formElement.reset();
+                $('#event-duration').value = 60;
+                $('#event-contribution').value = 40000;
+                await refreshDashboard();
+                notice('#event-notice','Actividad creada y publicada.',true);
+            } catch (error) { notice('#event-notice',error.message); }
+        });
+
+        document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
+            activeView = button.dataset.view;
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active',tab===button));
+            document.querySelectorAll('[id^="view-"]').forEach(view => view.classList.toggle('hidden',view.id!==`view-${activeView}`));
+        }));
+        $('#sighting-filter').addEventListener('change',renderSightings);
+        $('#export-button').addEventListener('click',downloadCsv);
+
+        api('/api/admin/overview').then(async () => {
+            $('#login-view').classList.add('hidden');
+            $('#admin-view').classList.remove('hidden');
+            await refreshDashboard();
+            connectLiveUpdates();
+        }).catch(error => {
+            if (error.status !== 401) notice('#login-notice',error.message);
+        });
+    </script>
+</body>
+</html>

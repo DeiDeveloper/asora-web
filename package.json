@@ -1,0 +1,14 @@
+{
+  "name": "asora-paraguay-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API, live updates and private administration for ASORA Paraguay",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test server.test.js"
+  }
+}

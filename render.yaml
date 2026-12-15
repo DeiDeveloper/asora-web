@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: asora-paraguay
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./asora-admin/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: asora-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

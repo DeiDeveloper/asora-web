@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASORA PARAGUAY - Gua'a Urbanos | Conservación, Educación y Repoblación de Aves</title>
+    
+    <!-- Favicon SVG con los colores oficiales de ASORA Paraguay -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFFFFF'/%3E%3Cpath d='M36 12C24 12 15 22 15 35C15 47 24 55 46 53C33 52 25 46 25 36C25 27 30 20 37 18Z' fill='%231E3582'/%3E%3Cpath d='M35 16C26 18 21 26 22 37C23 46 31 51 48 51C36 49 29 44 29 35C29 27 33 21 38 19Z' fill='%23F7A600'/%3E%3Cpath d='M31 12C34 11 37 12 39 14L34 16Z' fill='%23108A3E'/%3E%3Cpath d='M40 15C44 15 46 18 45 22C43 20 41 19 40 15Z' fill='%23111827'/%3E%3C/svg%3E">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS & JS (Mapas gratuitos sin API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        asora: {
+                            bg: '#F4F7F5',
+                            forest: '#1B5E3A',
+                            forestDark: '#124228',
+                            brandGreen: '#108A3E',
+                            brandNavy: '#192F6A',
+                            brandGold: '#F7A600',
+                            emerald: '#2E8B57',
+                            emeraldHover: '#247045',
+                            mint: '#E8F3EC',
+                            mintBorder: '#C6E2D0',
+                            gold: '#D97706',
+                            crimson: '#DC2626'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body { overflow-x: hidden; }
+        body {
+            background-color: #F4F7F5;
+            color: #1F2937;
+            font-family: 'Inter', sans-serif;
+        }
+        :where(a, button, input, select, [tabindex]):focus-visible {
+            outline: 3px solid rgba(46, 139, 87, 0.28);
+            outline-offset: 2px;
+        }
+        .leaflet-container {
+            font-family: 'Inter', sans-serif;
+            z-index: 10;
+            background-color: #E5ECE8;
+        }
+        /* Encuadre perfecto para fotos de aves */
+        .bird-photo {
+            object-fit: cover;
+            object-position: center 20%;
+        }
+        .media-frame { aspect-ratio: 16 / 10; background: #E5ECE8; }
+        .media-frame img { width: 100%; height: 100%; object-fit: cover; }
+        #mobile-menu-backdrop { transition: opacity 180ms ease; }
+        #mobile-menu {
+            transition: transform 220ms ease;
+            box-shadow: -18px 0 45px rgba(15, 23, 42, 0.12);
+        }
+        #mobile-menu.mobile-open { transform: translateX(0); }
+        /* Pines personalizados en el mapa */
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+            transition: transform 0.2s ease;
+        }
+        .custom-pin:hover {
+            transform: scale(1.16);
+        }
+        /* Transición suave entre secciones */
+        .view-section {
+            animation: fadeIn 0.28s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F7F5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+    </style>
+
+    <!-- Script temprano para generar respaldos SVG ilustrados por especie si falla la red -->
+    <script>
+        function getSpeciesFallbackSVG(speciesKey) {
+            const configs = {
+                'Guacamayo Rojo': {
+                    bg1: '#FEF2F2', bg2: '#FEE2E2', body: '#DC2626', wing1: '#16A34A', wing2: '#2563EB', belly: '#DC2626', patch: '#FFFFFF', beak: '#1F2937', label: "Gua'a Pytã"
+                },
+                'Guacamayo Azul y Amarillo': {
+                    bg1: '#FFFBEB', bg2: '#FEF3C7', body: '#0284C7', wing1: '#0369A1', wing2: '#2563EB', belly: '#F59E0B', patch: '#FFFFFF', beak: '#1F2937', label: "Gua'a Kaninde"
+                },
+                'Guacamayo Azul': {
+                    bg1: '#EFF6FF', bg2: '#DBEAFE', body: '#1D4ED8', wing1: '#1E40AF', wing2: '#3B82F6', belly: '#1D4ED8', patch: '#FACC15', beak: '#111827', label: "Gua'a Hovy"
+                },
+                'Loro Hablador': {
+                    bg1: '#ECFDF5', bg2: '#D1FAE5', body: '#16A34A', wing1: '#15803D', wing2: '#DC2626', belly: '#22C55E', patch: '#38BDF8', beak: '#374151', label: "Gua'a Sayju"
+                }
+            };
+            const c = configs[speciesKey] || configs['Guacamayo Rojo'];
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+                    <defs>
+                        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${c.bg1}"/>
+                            <stop offset="100%" stop-color="${c.bg2}"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="280" fill="url(#bg)"/>
+                    <!-- Rama de lapacho -->
+                    <path d="M40 225 Q200 205 360 230" stroke="#78350F" stroke-width="10" stroke-linecap="round" fill="none"/>
+                    <circle cx="95" cy="212" r="10" fill="#F472B6" opacity="0.8"/>
+                    <circle cx="310" cy="218" r="12" fill="#F472B6" opacity="0.8"/>
+                    <!-- Cola larga -->
+                    <path d="M185 165 L145 268 L170 268 L202 170 Z" fill="${c.wing2}"/>
+                    <path d="M196 168 L175 268 L195 268 L212 170 Z" fill="${c.body}"/>
+                    <!-- Cuerpo y Pecho -->
+                    <path d="M175 95 C160 125 168 175 202 185 C228 175 235 125 215 95 Z" fill="${c.belly}"/>
+                    <!-- Ala -->
+                    <path d="M172 102 C152 130 160 175 190 185 C198 155 198 122 185 100 Z" fill="${c.wing1}"/>
+                    <path d="M168 135 C162 158 170 178 188 184 C192 165 188 148 178 135 Z" fill="${c.wing2}"/>
+                    <!-- Cabeza -->
+                    <circle cx="198" cy="78" r="26" fill="${c.body}"/>
+                    <!-- Parche facial -->
+                    <ellipse cx="207" cy="77" rx="13" ry="10" fill="${c.patch}"/>
+                    <!-- Ojo -->
+                    <circle cx="206" cy="75" r="3.5" fill="#111827"/>
+                    <circle cx="207" cy="74" r="1.2" fill="#FFFFFF"/>
+                    <!-- Pico curvo -->
+                    <path d="M218 72 C236 72 242 86 232 98 C228 89 221 86 216 86 Z" fill="${c.beak}"/>
+                    <path d="M216 86 C224 86 228 92 224 98 C219 96 215 92 216 86 Z" fill="#4B5563"/>
+                    <!-- Etiqueta -->
+                    <rect x="135" y="16" width="130" height="26" rx="13" fill="#1B5E3A"/>
+                    <text x="200" y="33" font-family="sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">${c.label}</text>
+                </svg>
+            `;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function handleBirdImgError(imgEl, speciesKey) {
+            imgEl.onerror = null;
+            imgEl.src = getSpeciesFallbackSVG(speciesKey);
+        }
+
+        // Respaldo SVG fiel del logotipo oficial ASORA PARAGUAY - Gua'a urbanos
+        function getOfficialLogoDataURI() {
+            const logoSvg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 155" width="360" height="155">
+                    <rect width="360" height="155" rx="14" fill="#FFFFFF"/>
+                    <!-- Guacamayo Azul y Amarillo estilizado (Gua'a Kaninde) -->
+                    <g transform="translate(8, 6)">
+                        <!-- Ala / Dorso Azul -->
+                        <path d="M84 18 C52 20, 26 48, 26 84 C26 112, 42 128, 66 130 C56 116, 52 96, 56 72 C60 48, 72 30, 88 24 Z" fill="#1E3582"/>
+                        <!-- Pecho y Cola Larga Curva Amarilla -->
+                        <path d="M86 24 C66 34, 54 60, 56 88 C58 118, 86 136, 152 135 C210 134, 275 122, 305 110 C268 116, 212 120, 154 118 C106 116, 84 104, 82 82 C80 60, 88 40, 98 30 Z" fill="#F7A600"/>
+                        <!-- Frente Verde -->
+                        <path d="M74 17 C83 12, 95 13, 102 19 L88 23 Z" fill="#108A3E"/>
+                        <!-- Parche Facial Blanco con Líneas Negras -->
+                        <path d="M83 22 C93 17, 104 20, 107 28 C104 36, 93 39, 85 35 C81 32, 80 26, 83 22 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                        <path d="M86 27 Q93 26 98 28" stroke="#111827" stroke-width="1.2" fill="none"/>
+                        <path d="M86 31 Q93 30 98 32" stroke="#111827" stroke-width="1.2" fill="none"/>
+                        <!-- Ojo -->
+                        <circle cx="94" cy="24" r="2.3" fill="#111827"/>
+                        <!-- Barba Negra -->
+                        <path d="M84 35 C90 40, 99 39, 103 34 C99 42, 89 43, 83 38 Z" fill="#111827"/>
+                        <!-- Pico Curvo Negro -->
+                        <path d="M105 22 C117 22, 122 31, 116 41 C113 35, 108 33, 104 33 Z" fill="#111827"/>
+                        <path d="M104 33 C110 33, 113 37, 110 41 C106 40, 103 37, 104 33 Z" fill="#1F2937"/>
+                    </g>
+                    <!-- Texto ASORA en Verde -->
+                    <text x="132" y="64" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="45" letter-spacing="1" fill="#108A3E">ASORA</text>
+                    <!-- Texto PARAGUAY en Azul Marino -->
+                    <text x="132" y="96" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="27" letter-spacing="0.5" fill="#192F6A">PARAGUAY</text>
+                    <!-- Píldora Naranja/Amarilla Gua'a urbanos -->
+                    <rect x="164" y="104" width="166" height="22" rx="11" fill="#F7A600"/>
+                    <text x="247" y="120" font-family="'Inter', Arial, sans-serif" font-style="italic" font-weight="700" font-size="15.5" fill="#192F6A" text-anchor="middle">Gua’a urbanos</text>
+                </svg>
+            `;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(logoSvg);
+        }
+
+        function handleLogoError(imgEl) {
+            imgEl.onerror = null;
+            imgEl.src = getOfficialLogoDataURI();
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-asora-emerald selection:text-white">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- BOTÓN FLOTANTE DE WHATSAPP OFICIAL ASORA (0981 443 344) -->
+    <a href="https://wa.me/595981443344?text=Hola%20ASORA%20Paraguay%2C%20quisiera%20consultar%20sobre%20visitas%20guiadas%20o%20talleres%20educativos." 
+       target="_blank" 
+       rel="noopener noreferrer"
+       aria-label="Contactar por WhatsApp al 0981 443 344"
+       class="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2.5 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <i class="ph-fill ph-whatsapp-logo text-xl"></i>
+        <span class="hidden sm:inline">WhatsApp: 0981 443 344</span>
+    </a>
+
+    <!-- =====================================================================
+         BARRA SUPERIOR DE REDES SOCIALES Y CONTACTO DIRECTO
+         ===================================================================== -->
+    <div class="bg-asora-brandNavy text-white text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+            <a href="https://www.google.com/maps/search/?api=1&query=ASORA+Paraguay+Luque+Central" target="_blank" rel="noopener noreferrer"
+               class="flex items-center gap-2 text-blue-100 hover:text-white transition-colors" aria-label="Abrir ASORA Paraguay en Google Maps">
+                <i class="ph-fill ph-map-pin text-asora-brandGold"></i>
+                <span>ASORA Paraguay · Luque, Central · Paraguay</span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="https://www.facebook.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:text-asora-brandGold transition-colors font-medium">
+                    <i class="ph-fill ph-facebook-logo text-base text-blue-300"></i>
+                    <span>Facebook</span>
+                </a>
+                <a href="https://www.instagram.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:text-asora-brandGold transition-colors font-medium">
+                    <i class="ph-fill ph-instagram-logo text-base text-pink-300"></i>
+                    <span>Instagram</span>
+                </a>
+                <a href="https://wa.me/595981443344?text=Hola%20ASORA%20Paraguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:text-emerald-300 transition-colors font-semibold">
+                    <i class="ph-fill ph-whatsapp-logo text-base text-emerald-400"></i>
+                    <span>0981 443 344</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         HEADER / NAVBAR INSTITUCIONAL CON LOGOTIPO OFICIAL
+         ===================================================================== -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20 sm:h-24">
+                
+                <!-- Logotipo Oficial ASORA PARAGUAY - Gua'a urbanos -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('inicio')">
+                    <img src="asora-logo.png" 
+                         onerror="handleLogoError(this)" 
+                         alt="ASORA PARAGUAY - Gua'a urbanos" 
+                         class="h-14 sm:h-16 w-auto max-w-[210px] object-contain rounded-lg">
+                </div>
+
+                <!-- Navegación Desktop (5 opciones principales) -->
+                <nav class="hidden xl:flex items-center space-x-1">
+                    <button onclick="switchTab('inicio')" data-tab="inicio" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-asora-forest bg-asora-mint transition-colors">
+                        Inicio
+                    </button>
+                    <button onclick="switchTab('mapa')" data-tab="mapa" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-asora-forest hover:bg-gray-50 transition-colors">
+                        Mapa de Avistamientos
+                    </button>
+                    <button onclick="switchTab('registrar')" data-tab="registrar" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-asora-forest hover:bg-gray-50 transition-colors">
+                        Registrar Avistamiento
+                    </button>
+                    <button onclick="switchTab('agendas')" data-tab="agendas" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-asora-forest hover:bg-gray-50 transition-colors">
+                        Agendas y Visitas
+                    </button>
+                    <button onclick="switchTab('galeria')" data-tab="galeria" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-asora-forest hover:bg-gray-50 transition-colors">
+                        Aves de Paraguay / Galería
+                    </button>
+                    <button onclick="switchTab('redes')" data-tab="redes" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-asora-forest hover:bg-gray-50 transition-colors">
+                        Contacto
+                    </button>
+                </nav>
+
+                <!-- Botón CTA Verde Destacado + Menú Móvil -->
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('registrar')" class="hidden sm:inline-flex items-center gap-2 bg-asora-emerald hover:bg-asora-emeraldHover text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <i class="ph-bold ph-map-pin-plus text-lg"></i>
+                        <span>Registrar Avistamiento</span>
+                    </button>
+                    
+                    <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="xl:hidden p-2.5 rounded-xl text-gray-600 hover:bg-gray-100 focus:outline-none" aria-label="Abrir menú">
+                        <i class="ph-bold ph-list text-2xl"></i>
+                    </button>
+                    <div class="relative">
+                        <button id="quick-actions-btn" type="button" onclick="toggleQuickActions()" class="p-2.5 rounded-xl text-gray-600 hover:bg-gray-100 focus:outline-none" aria-haspopup="menu" aria-expanded="false" aria-label="Abrir acciones rápidas">
+                            <i class="ph-bold ph-dots-three-vertical text-xl"></i>
+                        </button>
+                        <div id="quick-actions-menu" class="hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white p-2 shadow-xl z-50" role="menu">
+                            <button role="menuitem" onclick="switchTab('registrar'); toggleQuickActions()" class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-700 hover:bg-asora-mint">
+                                <i class="ph-bold ph-map-pin-plus text-lg text-asora-emerald"></i>Registrar avistamiento
+                            </button>
+                            <button role="menuitem" onclick="switchTab('agendas'); toggleQuickActions()" class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-700 hover:bg-asora-mint">
+                                <i class="ph-bold ph-calendar-plus text-lg text-asora-emerald"></i>Ver agendas
+                            </button>
+                            <a role="menuitem" href="https://www.google.com/maps/search/?api=1&query=ASORA+Paraguay+Luque+Central" target="_blank" rel="noopener noreferrer" onclick="toggleQuickActions()" class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-700 hover:bg-asora-mint">
+                                <i class="ph-bold ph-map-pin text-lg text-asora-emerald"></i>Abrir ubicación
+                            </a>
+                            <button role="menuitem" onclick="shareASORA(); toggleQuickActions()" class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-700 hover:bg-asora-mint">
+                                <i class="ph-bold ph-share-network text-lg text-asora-emerald"></i>Compartir ASORA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú lateral móvil / tablet -->
+        <div id="mobile-menu-backdrop" class="hidden fixed inset-0 z-[55] bg-black/40 backdrop-blur-sm" onclick="toggleMobileMenu(false)" aria-hidden="true"></div>
+        <aside id="mobile-menu" class="hidden fixed inset-y-0 right-0 z-[60] w-[min(88vw,360px)] translate-x-full bg-white px-5 py-5" aria-label="Navegación principal" aria-hidden="true">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+                <img src="asora-logo.png" onerror="handleLogoError(this)" alt="ASORA Paraguay" class="h-12 w-auto max-w-[180px] object-contain">
+                <button type="button" onclick="toggleMobileMenu(false)" class="rounded-xl p-2.5 text-gray-600 hover:bg-gray-100" aria-label="Cerrar menú">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+            <nav class="mt-5 space-y-1.5">
+                <button onclick="switchTab('inicio'); toggleMobileMenu(false)" data-tab="inicio" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-asora-mint text-asora-forest"><i class="ph-bold ph-house text-lg"></i>Inicio</button>
+                <button onclick="switchTab('mapa'); toggleMobileMenu(false)" data-tab="mapa" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"><i class="ph-bold ph-map-trifold text-lg"></i>Mapa de avistamientos</button>
+                <button onclick="switchTab('registrar'); toggleMobileMenu(false)" data-tab="registrar" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"><i class="ph-bold ph-map-pin-plus text-lg"></i>Registrar avistamiento</button>
+                <button onclick="switchTab('agendas'); toggleMobileMenu(false)" data-tab="agendas" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"><i class="ph-bold ph-calendar-plus text-lg"></i>Agendas y talleres</button>
+                <button onclick="switchTab('galeria'); toggleMobileMenu(false)" data-tab="galeria" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"><i class="ph-bold ph-images text-lg"></i>Aves de Paraguay</button>
+                <button onclick="switchTab('redes'); toggleMobileMenu(false)" data-tab="redes" class="mobile-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"><i class="ph-bold ph-share-network text-lg"></i>Contacto y redes</button>
+            </nav>
+        </aside>
+    </header>
+
+    <!-- =====================================================================
+         CONTENIDO PRINCIPAL
+         ===================================================================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =====================================================================
+             SECCIÓN 1: INICIO ("PROYECTO GUA'A URBANOS")
+             ===================================================================== -->
+        <section id="section-inicio" class="view-section space-y-8">
+            
+            <!-- Encabezado Hero -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-asora-mint border border-asora-mintBorder text-asora-forest text-xs font-bold uppercase tracking-wider mb-2">
+                        <span class="w-2 h-2 rounded-full bg-asora-emerald animate-pulse"></span>
+                        Monitoreo Ciudadano en Paraguay
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-asora-forest tracking-tight">
+                        PROYECTO GUA'A URBANOS
+                    </h1>
+                    <p class="text-gray-600 text-base sm:text-lg mt-1">
+                        ¡Ayudanos a mapear y proteger a los guacamayos libres de Paraguay!
+                    </p>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-gray-600 bg-white px-4 py-2.5 rounded-xl border border-gray-200 shadow-sm">
+                    <i class="ph-fill ph-bird text-asora-emerald text-xl"></i>
+                    <span><strong id="hero-total-count" class="text-asora-forest font-bold">0</strong> <span id="hero-total-label">avistamientos compartidos por la comunidad</span></span>
+                </div>
+            </div>
+
+            <!-- Grid Principal: Registro Rápido + Mapa Satelital/Calles -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- Columna Izquierda: Tarjeta de Registro Rápido -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2.5 mb-5 pb-3 border-b border-gray-100">
+                            <div class="w-9 h-9 rounded-lg bg-asora-mint text-asora-forest flex items-center justify-center">
+                                <i class="ph-bold ph-binoculars text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold text-gray-900">REGISTRÁ TU AVISTAMIENTO</h2>
+                                <p class="text-xs text-gray-500">Reporte rápido directo al mapa de Central</p>
+                            </div>
+                        </div>
+
+                        <form id="quick-sighting-form" onsubmit="handleQuickSighting(event)" class="space-y-4">
+                            <input type="hidden" id="quick-lat">
+                            <input type="hidden" id="quick-lng">
+                            <p id="quick-location-status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+                                Primero, marcá en el mapa el lugar exacto donde observaste el ave. La ubicación del dispositivo solo centra el mapa; no selecciona el punto por vos.
+                            </p>
+                            <div id="quick-observation-fields" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Especie</label>
+                                    <select id="quick-species" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 focus:border-asora-emerald focus:bg-white focus:outline-none">
+                                        <option value="" selected disabled>Seleccioná una especie</option>
+                                        <option value="Guacamayo Rojo">Guacamayo Rojo (Gua'a Pytã)</option>
+                                        <option value="Guacamayo Azul y Amarillo">Guacamayo Azul y Amarillo</option>
+                                        <option value="Guacamayo Azul">Guacamayo Azul (Gua'a Hovy)</option>
+                                        <option value="Loro Hablador">Loro Hablador (Gua'a Sayju)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="quick-location" class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Referencia del lugar (opcional)</label>
+                                    <input id="quick-location" type="text" placeholder="Barrio, plaza o referencia" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 focus:border-asora-emerald focus:bg-white focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Cantidad</label>
+                                    <select id="quick-count" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 focus:border-asora-emerald focus:bg-white focus:outline-none">
+                                        <option value="1">1 ejemplar</option>
+                                        <option value="2">2 ejemplares (pareja)</option>
+                                        <option value="3">3 ejemplares</option>
+                                        <option value="4">4 o más (bandada)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Actividad</label>
+                                    <select id="quick-activity" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 focus:border-asora-emerald focus:bg-white focus:outline-none">
+                                        <option value="Alimentándose en lapacho / volando">Alimentándose en lapacho / volando</option>
+                                        <option value="Volando sobre la ciudad">Volando sobre la ciudad</option>
+                                        <option value="Posados en árboles / cables">Posados en árboles / cables</option>
+                                        <option value="En nido / hueco de palma">En nido / hueco de palma</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Subida rápida de evidencia con previsualización -->
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Foto / Evidencia (Opcional)</label>
+                                <label class="flex items-center justify-center gap-2 w-full py-2.5 px-4 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 hover:bg-asora-mint/40 hover:border-asora-emerald cursor-pointer transition-colors text-sm text-gray-600">
+                                    <i class="ph-bold ph-camera text-lg text-asora-emerald"></i>
+                                    <span id="quick-file-label" class="truncate">Subir foto del avistamiento</span>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="handleImageUpload(this, 'quick-file-label', 'quick')">
+                                </label>
+                            </div>
+                            </div>
+
+                            <button id="quick-submit-btn" type="submit" disabled class="w-full py-3.5 px-5 bg-gray-300 text-gray-600 font-bold rounded-xl transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed">
+                                <i class="ph-bold ph-plus-circle text-xl"></i>
+                                <span>Reportar Avistamiento en el Mapa</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                        <span>¿Querés marcar el punto exacto?</span>
+                        <button onclick="switchTab('registrar')" class="text-asora-emerald font-semibold hover:underline">Ir al formulario detallado →</button>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Mapa Satelital / Calles (Leaflet sin clave de API) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-5 py-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-map-pin text-asora-emerald text-xl"></i>
+                            <h2 class="font-bold text-gray-900 text-sm sm:text-base">Mapa de avistamientos reportados - Paraguay</h2>
+                        </div>
+                        <span id="latest-report-badge" class="inline-flex items-center gap-1.5 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
+                            <i class="ph-fill ph-clock"></i>
+                            Sin avistamientos registrados todavía
+                        </span>
+                    </div>
+                    
+                    <!-- Contenedor del Mapa Leaflet -->
+                    <div class="relative flex-grow min-h-[360px] sm:min-h-[410px]">
+                        <div id="home-map" class="w-full h-full min-h-[360px] sm:min-h-[410px]"></div>
+                        
+                        <!-- Selector Satélite / Mapa Calles (Sin API Key) -->
+                        <div class="absolute top-3 right-3 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl shadow-md border border-gray-200 flex gap-1 text-xs font-semibold">
+                            <button type="button" onclick="locateUserOnMap('home')" class="px-3 py-1.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors" aria-label="Centrar mapa en mi ubicación">
+                                <i class="ph-bold ph-crosshair"></i> Mi ubicación
+                            </button>
+                            <button type="button" onclick="setMapBaseLayer('home', 'satellite', this)" class="home-layer-btn px-3 py-1.5 rounded-lg bg-asora-forest text-white transition-colors">
+                                Satélite
+                            </button>
+                            <button type="button" onclick="setMapBaseLayer('home', 'streets', this)" class="home-layer-btn px-3 py-1.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
+                                Mapa Calles
+                            </button>
+                        </div>
+
+                        <!-- Leyenda flotante -->
+                        <div class="absolute bottom-3 left-3 z-20 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl shadow-md border border-gray-200 text-xs space-y-1.5">
+                            <div class="font-bold text-gray-800 mb-1">Especies en Mapa:</div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span>
+                                <span>Guacamayo Rojo (Gua'a Pytã)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                                <span>Guacamayo Azul y Amarillo</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+                                <span>Guacamayo Azul (Gua'a Hovy)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fila Inferior del Inicio: Agendas Destacadas + Reconocimiento Nacional -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Tarjeta Agendas y Actividades -->
+                <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-bold ph-calendar-check text-asora-forest text-xl"></i>
+                            <h3 class="text-lg font-bold text-gray-900">AGENDAS Y ACTIVIDADES</h3>
+                        </div>
+                        <button onclick="switchTab('agendas')" class="text-xs font-semibold text-asora-emerald hover:underline">Ver agenda completa →</button>
+                    </div>
+                    <!-- Grid de 2 Tarjetas: Visita Guiada (Grupos Reducidos) vs Taller Educativo (Grupos Grandes) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Mini Card 1: Visita Guiada -->
+                        <div class="rounded-xl border border-gray-200 p-4 hover:border-asora-emerald transition-colors bg-asora-bg/50 flex flex-col justify-between">
+                            <div>
+                                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-asora-mint text-asora-forest mb-2">Grupos Reducidos</span>
+                                <h4 class="font-bold text-gray-900 text-sm leading-snug">Visita Guiada ASORA (Luque)</h4>
+                                <div class="mt-2.5 space-y-1 text-xs text-gray-600">
+                                    <p class="flex items-center gap-1.5"><i class="ph ph-calendar text-asora-emerald"></i> Fechas, cupos y aportes en la agenda oficial</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-gray-200/80 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                                    <i class="ph-fill ph-calendar"></i> Consultá las fechas
+                                </span>
+                                <button onclick="switchTab('agendas')" class="bg-asora-emerald hover:bg-asora-emeraldHover text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
+                                    Agendar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Mini Card 2: Taller Grupos Grandes + Opción Gorra Arcoiris -->
+                        <div class="rounded-xl border border-gray-200 p-4 hover:border-asora-emerald transition-colors bg-asora-bg/50 flex flex-col justify-between">
+                            <div>
+                                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 mb-2">Grupos Grandes · Niños & Colegios</span>
+                                <h4 class="font-bold text-gray-900 text-sm leading-snug">Talleres Educativos & Delegaciones</h4>
+                                <div class="mt-2.5 space-y-1 text-xs text-gray-600">
+                                    <p class="flex items-center gap-1.5"><i class="ph ph-calendar text-asora-emerald"></i> Fechas, duración y aportes en la agenda oficial</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-gray-200/80 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                                    <i class="ph-fill ph-calendar"></i> Consultá las fechas
+                                </span>
+                                <button onclick="switchTab('agendas')" class="bg-asora-emerald hover:bg-asora-emeraldHover text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">
+                                    Reservar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjetas Visuales: Reconocido de Interés Nacional & sede ASORA Luque -->
+                <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="relative rounded-2xl overflow-hidden shadow-sm border border-gray-200 min-h-[215px] group">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg/640px-Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg" 
+                             onerror="handleBirdImgError(this, 'Guacamayo Rojo')" 
+                             alt="Guacamayos libres en Paraguay" 
+                             class="bird-photo w-full h-full group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 uppercase tracking-wider mb-1">
+                                <i class="ph-fill ph-medal"></i> Patrimonio Natural
+                            </span>
+                            <h4 class="text-white font-bold text-lg leading-tight">Reconocido de Interés Nacional</h4>
+                            <p class="text-gray-200 text-xs mt-1">Congreso de la Nación del Paraguay.</p>
+                        </div>
+                    </div>
+
+                    <div class="relative rounded-2xl overflow-hidden shadow-sm border border-gray-200 min-h-[215px] group">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Ara_ararauna_Luc_Viatour.jpg/640px-Ara_ararauna_Luc_Viatour.jpg" 
+                             onerror="handleBirdImgError(this, 'Guacamayo Azul y Amarillo')" 
+                             alt="Conservación ASORA en Luque" 
+                             class="bird-photo w-full h-full group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                                <i class="ph-fill ph-tree"></i> Sede Central
+                            </span>
+                            <h4 class="text-white font-bold text-lg leading-tight">ASORA Luque Centro</h4>
+                            <p class="text-gray-200 text-xs mt-1">Centro de conservación, vuelo libre y educación ambiental.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =====================================================================
+             SECCIÓN 2: REGISTRAR NUEVO AVISTAMIENTO Y MAPA INTERACTIVO COMPLETO
+             ===================================================================== -->
+        <section id="section-registrar" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    
+                    <!-- Columna Izquierda: Formulario Paso a Paso -->
+                    <div class="lg:col-span-5 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-gray-200 space-y-5">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-asora-emerald">Ciencia Ciudadana</span>
+                            <h2 class="text-2xl font-extrabold text-asora-forest mt-0.5">REGISTRAR NUEVO AVISTAMIENTO</h2>
+                            <p class="text-sm text-gray-500 mt-1">Completá los datos o hacé clic directamente en el mapa para marcar el punto exacto.</p>
+                        </div>
+
+                        <form id="detailed-sighting-form" onsubmit="handleDetailedSighting(event)" class="space-y-5">
+                            
+                            <!-- Paso 1: Seleccionar Especie con Tarjetas Visuales -->
+                            <div id="det-observation-fields" class="hidden space-y-5">
+                            <div>
+                                <label class="flex items-center gap-2 text-sm font-bold text-gray-800 mb-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-asora-forest text-white text-xs flex items-center justify-center">1</span>
+                                    Seleccionar Especie de Guacamayo / Loro
+                                </label>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5" id="species-cards-container">
+                                    <!-- Opción 1 -->
+                                    <div onclick="selectSpeciesCard(this, 'Guacamayo Rojo')" class="species-card cursor-pointer rounded-xl border border-gray-200 hover:border-asora-emerald p-2 text-center transition-all">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg/640px-Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg" 
+                                             onerror="handleBirdImgError(this, 'Guacamayo Rojo')" 
+                                             alt="Guacamayo Rojo" 
+                                             class="bird-photo w-full h-16 rounded-lg mb-1.5">
+                                        <p class="text-xs font-bold text-gray-900 leading-tight">Guacamayo Rojo</p>
+                                        <p class="text-[10px] text-gray-500 italic">Gua'a Pytã</p>
+                                    </div>
+                                    <!-- Opción 2 -->
+                                    <div onclick="selectSpeciesCard(this, 'Guacamayo Azul y Amarillo')" class="species-card cursor-pointer rounded-xl border border-gray-200 hover:border-asora-emerald p-2 text-center transition-all">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Ara_ararauna_Luc_Viatour.jpg/640px-Ara_ararauna_Luc_Viatour.jpg" 
+                                             onerror="handleBirdImgError(this, 'Guacamayo Azul y Amarillo')" 
+                                             alt="Guacamayo Azul y Amarillo" 
+                                             class="bird-photo w-full h-16 rounded-lg mb-1.5">
+                                        <p class="text-xs font-bold text-gray-900 leading-tight">Azul y Amarillo</p>
+                                        <p class="text-[10px] text-gray-500 italic">Gua'a Kaninde</p>
+                                    </div>
+                                    <!-- Opción 3 -->
+                                    <div onclick="selectSpeciesCard(this, 'Guacamayo Azul')" class="species-card cursor-pointer rounded-xl border border-gray-200 hover:border-asora-emerald p-2 text-center transition-all">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg/640px-Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg" 
+                                             onerror="handleBirdImgError(this, 'Guacamayo Azul')" 
+                                             alt="Guacamayo Azul" 
+                                             class="bird-photo w-full h-16 rounded-lg mb-1.5">
+                                        <p class="text-xs font-bold text-gray-900 leading-tight">Guacamayo Azul</p>
+                                        <p class="text-[10px] text-gray-500 italic">Gua'a Hovy</p>
+                                    </div>
+                                    <!-- Opción 4 -->
+                                    <div onclick="selectSpeciesCard(this, 'Loro Hablador')" class="species-card cursor-pointer rounded-xl border border-gray-200 hover:border-asora-emerald p-2 text-center transition-all">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Amazona_aestiva_-upper_body-8a.jpg/640px-Amazona_aestiva_-upper_body-8a.jpg" 
+                                             onerror="handleBirdImgError(this, 'Loro Hablador')" 
+                                             alt="Loro Hablador" 
+                                             class="bird-photo w-full h-16 rounded-lg mb-1.5">
+                                        <p class="text-xs font-bold text-gray-900 leading-tight">Loro Hablador</p>
+                                        <p class="text-[10px] text-gray-500 italic">Gua'a Sayju</p>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="det-species" value="">
+                            </div>
+
+                            <!-- Paso 2: Detalles del Avistamiento -->
+                            <div>
+                                <label class="flex items-center gap-2 text-sm font-bold text-gray-800 mb-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-asora-forest text-white text-xs flex items-center justify-center">2</span>
+                                    Detalles del Avistamiento
+                                </label>
+                                <div class="flex items-center gap-3 mb-2.5">
+                                    <span class="text-xs font-medium text-gray-600">Cantidad:</span>
+                                    <input type="number" id="det-count" min="1" max="50" value="1" class="w-20 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-center focus:border-asora-emerald focus:outline-none">
+                                    <span class="text-xs text-gray-500">ejemplares observados</span>
+                                </div>
+
+                                <!-- Chips de comportamiento -->
+                                <div class="flex flex-wrap gap-1.5 mb-3" id="behavior-chips">
+                                    <button type="button" onclick="selectBehaviorChip(this, 'Volando')" class="behavior-chip text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 hover:border-asora-emerald">Volando</button>
+                                    <button type="button" onclick="selectBehaviorChip(this, 'Alimentándose en Lapacho')" class="behavior-chip text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 hover:border-asora-emerald">Alimentándose en Lapacho</button>
+                                    <button type="button" onclick="selectBehaviorChip(this, 'En nido')" class="behavior-chip text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 hover:border-asora-emerald">En nido</button>
+                                    <button type="button" onclick="selectBehaviorChip(this, 'En cables / árboles')" class="behavior-chip text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 hover:border-asora-emerald">En cables / árboles</button>
+                                </div>
+                                <input type="hidden" id="det-behavior" value="">
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] text-gray-500 mb-1">Fecha</label>
+                                        <input type="date" id="det-date" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-800">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-gray-500 mb-1">Hora aproximada</label>
+                                        <input type="time" id="det-time" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-800">
+                                    </div>
+                                </div>
+                            </div>
+
+                            </div>
+
+                            <!-- Paso 1: Ubicación elegida manualmente -->
+                            <div>
+                                <label class="flex items-center gap-2 text-sm font-bold text-gray-800 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-asora-forest text-white text-xs flex items-center justify-center">1</span>
+                                    Ubicación en Paraguay
+                                </label>
+                                <div class="relative">
+                                    <i class="ph ph-map-pin absolute left-3 top-2.5 text-gray-400"></i>
+                                    <input type="text" id="det-address" placeholder="Referencia del lugar (opcional)" class="w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2 text-sm text-gray-800 focus:border-asora-emerald focus:outline-none">
+                                </div>
+                                <div class="flex items-center justify-between mt-1.5 text-[11px] text-gray-500">
+                                    <span id="det-coords-display">Todavía no marcaste un punto</span>
+                                    <span class="text-asora-emerald font-semibold">Hacé clic en el mapa para marcarlo</span>
+                                </div>
+                                <input type="hidden" id="det-lat" value="">
+                                <input type="hidden" id="det-lng" value="">
+                            </div>
+
+                            <!-- Paso 4: Subir Evidencia con previsualización real -->
+                            <div id="det-extra-fields" class="hidden space-y-5">
+                            <div>
+                                <label class="flex items-center gap-2 text-sm font-bold text-gray-800 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-asora-forest text-white text-xs flex items-center justify-center">3</span>
+                                    Subir Evidencia (Foto / Audio)
+                                </label>
+                                <label class="flex items-center gap-3 p-3 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 hover:bg-asora-mint/30 cursor-pointer transition-colors">
+                                    <div id="det-preview-box" class="w-11 h-11 rounded-lg bg-asora-mint text-asora-forest flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                        <i class="ph-bold ph-image text-xl"></i>
+                                    </div>
+                                    <div class="overflow-hidden">
+                                        <p id="det-file-label" class="text-xs font-semibold text-gray-800 truncate">Seleccionar foto JPG, PNG, GIF o WebP</p>
+                                        <p class="text-[11px] text-gray-500">Se mostrará en tu reporte en el mapa</p>
+                                    </div>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="handleImageUpload(this, 'det-file-label', 'detailed')">
+                                </label>
+                            </div>
+
+                            <!-- Paso 5: Notas Adicionales -->
+                            <div>
+                                <label class="flex items-center gap-2 text-sm font-bold text-gray-800 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-asora-forest text-white text-xs flex items-center justify-center">4</span>
+                                    Notas adicionales y tu nombre
+                                </label>
+                                <input type="text" id="det-observer" placeholder="Tu nombre (ej: María Benítez)" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm mb-2 focus:border-asora-emerald focus:outline-none">
+                                <textarea id="det-notes" rows="2" placeholder="Ej: Dos guacamayos rojos alimentándose de frutos en el lapacho de la plaza..." class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-asora-emerald focus:outline-none"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full py-3.5 px-6 bg-asora-emerald hover:bg-asora-emeraldHover text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-map-pin text-lg"></i>
+                                <span>PUBLICAR REPORTE EN EL MAPA</span>
+                            </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Columna Derecha: Mapa Interactivo con Filtros y Selector Satélite/Calles -->
+                    <div class="lg:col-span-7 flex flex-col justify-between bg-gray-100 relative min-h-[580px]">
+                        
+                        <!-- Selector Satélite / Mapa Calles -->
+                        <div class="absolute top-4 left-14 z-20 bg-white/95 backdrop-blur-sm p-1 rounded-xl shadow-md border border-gray-200 flex gap-1 text-xs font-semibold">
+                            <button type="button" onclick="setMapBaseLayer('detailed', 'streets', this)" class="detailed-layer-btn px-3 py-1.5 rounded-lg bg-asora-forest text-white transition-colors">
+                                Mapa Calles
+                            </button>
+                            <button type="button" onclick="setMapBaseLayer('detailed', 'satellite', this)" class="detailed-layer-btn px-3 py-1.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
+                                Satélite
+                            </button>
+                        </div>
+                        <button type="button" onclick="locateUserOnMap('detailed')" class="absolute bottom-14 left-4 z-20 rounded-xl border border-gray-200 bg-white/95 px-3 py-2 text-xs font-bold text-gray-700 shadow-md hover:bg-gray-50 transition-colors" aria-label="Centrar mapa en mi ubicación">
+                            <i class="ph-bold ph-crosshair"></i> Mi ubicación
+                        </button>
+
+                        <!-- Panel Flotante de Filtros de Búsqueda -->
+                        <div class="absolute top-4 right-4 z-20 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-gray-200 w-60 sm:w-64">
+                            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-asora-forest mb-3 pb-2 border-b border-gray-100">
+                                <i class="ph-bold ph-funnel text-base"></i>
+                                <span>Filtros de Búsqueda</span>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" checked onchange="filterDetailedMap()" value="Guacamayo Rojo" class="map-species-filter rounded text-asora-emerald focus:ring-asora-emerald">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                                    <span class="font-medium text-gray-800">Guacamayo Rojo</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" checked onchange="filterDetailedMap()" value="Guacamayo Azul y Amarillo" class="map-species-filter rounded text-asora-emerald focus:ring-asora-emerald">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    <span class="font-medium text-gray-800">Guacamayo Azul y Amarillo</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" checked onchange="filterDetailedMap()" value="Guacamayo Azul" class="map-species-filter rounded text-asora-emerald focus:ring-asora-emerald">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                                    <span class="font-medium text-gray-800">Guacamayo Azul</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" checked onchange="filterDetailedMap()" value="Loro Hablador" class="map-species-filter rounded text-asora-emerald focus:ring-asora-emerald">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                                    <span class="font-medium text-gray-800">Loro Hablador</span>
+                                </label>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-gray-100 space-y-1.5 text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer text-gray-600">
+                                    <input type="radio" name="timeFilter" value="all" checked onchange="filterDetailedMap()" class="text-asora-emerald">
+                                    <span>Todos los registros</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-gray-600">
+                                    <input type="radio" name="timeFilter" value="24h" onchange="filterDetailedMap()" class="text-asora-emerald">
+                                    <span>Últimas 24 horas</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Mapa Leaflet Detallado -->
+                        <div id="detailed-map" class="w-full h-full min-h-[580px] flex-grow"></div>
+
+                        <!-- Contador Flotante Inferior Derecho -->
+                        <div class="absolute bottom-14 right-4 z-20 bg-white/95 backdrop-blur-sm px-4 py-3 rounded-xl shadow-md border border-gray-200 text-right">
+                            <p class="text-[11px] font-medium text-gray-500">Avistamientos compartidos:</p>
+                            <p class="text-base font-extrabold text-asora-forest"><span id="detailed-total-count">0</span> <span id="detailed-count-label">reportes</span></p>
+                        </div>
+
+                        <!-- Barra CTA Inferior hacia Agendas -->
+                        <div class="bg-asora-mint/90 border-t border-asora-mintBorder px-5 py-3 flex flex-wrap items-center justify-between gap-3 z-20">
+                            <p class="text-xs sm:text-sm text-asora-forest font-medium flex items-center gap-2">
+                                <i class="ph-fill ph-sparkle text-asora-emerald"></i>
+                                <span><strong>Agenda:</strong> consultá las actividades publicadas por ASORA</span>
+                            </p>
+                            <button onclick="switchTab('agendas')" class="bg-white hover:bg-asora-forest hover:text-white text-asora-forest border border-asora-forest text-xs font-bold px-3.5 py-1.5 rounded-lg transition-colors">
+                                Ver Agenda de Visitas →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =====================================================================
+             SECCIÓN 3: AGENDAS, VISITAS Y ACTIVIDADES
+             (Actividades y reservas publicadas en tiempo real)
+             ===================================================================== -->
+        <section id="section-agendas" class="view-section hidden space-y-6">
+            
+            <!-- Banner Encabezado de Sección -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-asora-forest tracking-tight">
+                        AGENDAS, VISITAS Y ACTIVIDADES
+                    </h2>
+                    <p class="text-gray-600 text-sm sm:text-base mt-1">
+                        Consultá las fechas, horarios, cupos, lugares y aportes publicados por ASORA. Solo las actividades disponibles en la agenda admiten reservas.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-asora-bg border border-gray-200 text-xs font-semibold text-gray-700">
+                        <i class="ph-fill ph-map-pin text-asora-emerald text-base"></i>
+                        ASORA Paraguay - Luque, Central
+                    </span>
+                </div>
+            </div>
+
+            <!-- Grid Principal de Agendas -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Panel Izquierdo: Filtros, Calendario y Reservas Colegios/Facultades -->
+                <div class="lg:col-span-4 space-y-5">
+                    
+                    <!-- Filtros de Categoría -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-1.5">
+                        <button onclick="filterAgendaCards('all', this)" class="agenda-filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold bg-asora-mint text-asora-forest transition-colors">
+                            <i class="ph-bold ph-squares-four text-lg"></i>
+                            <span>Ver Todo</span>
+                        </button>
+                        <button onclick="filterAgendaCards('visita', this)" class="agenda-filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="ph-bold ph-person-simple-walk text-lg text-asora-emerald"></i>
+                            <span>Visitas Guiadas (Pocas Personas)</span>
+                        </button>
+                        <button onclick="filterAgendaCards('taller', this)" class="agenda-filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="ph-bold ph-users-three text-lg text-amber-600"></i>
+                            <span>Talleres (Grupos Grandes / Colegios)</span>
+                        </button>
+                    </div>
+
+                    <!-- Actividades publicadas desde la consola administrativa -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-900 text-sm">Próximas actividades</h3>
+                            <span class="text-xs font-semibold text-asora-emerald bg-asora-mint px-2.5 py-1 rounded-md">Agenda oficial</span>
+                        </div>
+                        <p id="public-connection-status" class="mb-3 text-[11px] text-gray-500" aria-live="polite">Conectando…</p>
+                        <div id="public-agenda-events" class="space-y-3" aria-live="polite">
+                            <p class="text-xs text-gray-500">Conectando con la agenda de ASORA…</p>
+                        </div>
+                    </div>
+
+                    <!-- Reservas para Grupos Grandes, Colegios y Facultades -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                        <h3 class="font-bold text-gray-900 text-sm mb-1">Delegaciones, Colegios y Facultades</h3>
+                        <p class="text-xs text-gray-500 mb-4">Instituciones educativas y grupos numerosos pueden consultar y reservar las actividades publicadas.</p>
+                        <button onclick="document.getElementById('public-agenda-events').scrollIntoView({behavior:'smooth',block:'center'})" class="w-full py-2.5 px-4 bg-asora-forest hover:bg-asora-forestDark text-white text-xs font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-graduation-cap text-base"></i>
+                            <span>Agendar Grupo Escolar / Facultad</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Derecho: Las 2 Modalidades Principales -->
+                <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- TARJETA 1: Información de visitas guiadas -->
+                    <div data-category="visita" class="agenda-card bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="relative media-frame">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg/640px-Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg" 
+                                     onerror="handleBirdImgError(this, 'Guacamayo Rojo')" 
+                                     alt="Visita Guiada ASORA" 
+                                     class="bird-photo w-full h-full">
+                                <span class="absolute top-3 left-3 bg-asora-emerald text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow">
+                                    GRUPOS REDUCIDOS · POCAS PERSONAS
+                                </span>
+                            </div>
+
+                            <div class="p-6">
+                                <h3 class="text-xl font-extrabold text-gray-900 leading-snug">
+                                    Visita Guiada ASORA (Luque)
+                                </h3>
+                                <p class="text-sm text-gray-600 mt-2 leading-relaxed">
+                                    Recorrido guiado íntimo y personalizado para <strong>pocas personas</strong>, ideal para observar de cerca y conocer la historia de los guacamayos libres y rescatados.
+                                </p>
+
+                                <ul class="mt-4 space-y-2 text-xs text-gray-700 border-t border-gray-100 pt-4">
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-clock text-asora-emerald text-base"></i>
+                                        <span>La duración y los detalles se indican en cada fecha publicada.</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-user-check text-asora-emerald text-base"></i>
+                                        <span>Modalidad para grupos reducidos; consultá los cupos de cada fecha.</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-map-pin text-asora-emerald text-base"></i>
+                                        <span>El lugar y el aporte se indican en cada fecha publicada.</span>
+                                    </li>
+                                </ul>
+
+                                <div class="mt-5">
+                                    <p class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">
+                                        Las fechas y horarios publicados aparecen en <strong>Próximas actividades</strong>. Elegí un turno real de la agenda para reservar.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6">
+                            <button onclick="document.getElementById('public-agenda-events').scrollIntoView({behavior:'smooth',block:'center'})" class="w-full py-3.5 px-4 bg-asora-emerald hover:bg-asora-emeraldHover text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-calendar-plus text-lg"></i>
+                                <span>Ver fechas y aportes</span>
+                            </button>
+                            <p class="text-center text-xs font-semibold text-asora-emerald mt-2">
+                                Cupos indicados en cada actividad publicada
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- TARJETA 2: Información de talleres educativos -->
+                    <div data-category="taller" class="agenda-card bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="relative media-frame">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Ara_ararauna_Luc_Viatour.jpg/640px-Ara_ararauna_Luc_Viatour.jpg" 
+                                     onerror="handleBirdImgError(this, 'Guacamayo Azul y Amarillo')" 
+                                     alt="Taller de Conservación y Cuidado de Aves" 
+                                     class="bird-photo w-full h-full">
+                                <span class="absolute top-3 left-3 bg-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow">
+                                    GRUPOS GRANDES · NIÑOS, COLEGIOS Y FACULTADES
+                                </span>
+                            </div>
+
+                            <div class="p-6">
+                                <h3 class="text-xl font-extrabold text-gray-900 leading-snug">
+                                    Taller Educativo de Conservación y Cuidado de Aves
+                                </h3>
+                                <p class="text-sm text-gray-600 mt-2 leading-relaxed">
+                                    Jornada participativa pensada para <strong>grupos grandes, niños, colegios, escuelas, facultades y delegaciones</strong> sobre el cuidado del Gua'a Pytã, Gua'a Kaninde y reforestación nativa.
+                                </p>
+
+                                <ul class="mt-4 space-y-2 text-xs text-gray-700 border-t border-gray-100 pt-4">
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-clock text-amber-600 text-base"></i>
+                                        <span><strong>Duración:</strong> indicada en cada actividad publicada</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-users-three text-amber-600 text-base"></i>
+                                        <span><strong>Público:</strong> Grupos grandes · Niños, colegios, facultades y familias</span>
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <i class="ph-fill ph-buildings text-amber-600 text-base"></i>
+                                        <span><strong>Lugar:</strong> indicado en cada actividad publicada</span>
+                                    </li>
+                                </ul>
+
+                                <div class="mt-5">
+                                    <p class="text-xs font-bold text-gray-800 mb-2">Aportes disponibles por fecha:</p>
+                                    <div class="space-y-2">
+                                        <div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-600">
+                                            Los aportes y las opciones especiales se publican junto a cada fecha desde la consola administrativa.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6">
+                            <button id="workshop-book-btn" onclick="document.getElementById('public-agenda-events').scrollIntoView({behavior:'smooth',block:'center'})" class="w-full py-3.5 px-4 bg-asora-emerald hover:bg-asora-emeraldHover text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-check-square text-lg"></i>
+                                <span id="workshop-book-btn-text">Ver fechas y aportes</span>
+                            </button>
+                            <p class="text-center text-xs font-semibold text-asora-emerald mt-2">
+                            Reservas disponibles para las fechas publicadas
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Barra Inferior de Estado de Mi Agenda y Contacto WhatsApp Oficial -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 text-sm">
+                    <div class="w-9 h-9 rounded-xl bg-asora-mint text-asora-forest flex items-center justify-center flex-shrink-0">
+                        <i class="ph-bold ph-calendar-heart text-xl"></i>
+                    </div>
+                    <div id="my-agenda-status">
+                        <span class="font-bold text-gray-900">Mi Agenda:</span>
+                        <span class="text-gray-600">Aún no tenés reservas agendadas.</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <button onclick="showHowItWorks()" class="px-3.5 py-2 rounded-xl border border-gray-300 font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                        ¿Cómo funciona el agendamiento?
+                    </button>
+                    <a href="https://wa.me/595981443344?text=Hola%20ASORA%20Paraguay%2C%20quiero%20consultar%20sobre%20las%20visitas%20o%20talleres." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold hover:bg-emerald-100 transition-colors">
+                        <i class="ph-fill ph-whatsapp-logo text-base text-emerald-600"></i>
+                        <span>WhatsApp ASORA: 0981 443 344</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =====================================================================
+             SECCIÓN 4: AVES DE PARAGUAY / GALERÍA Y REGISTROS DE LA COMUNIDAD
+             ===================================================================== -->
+        <section id="section-galeria" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-asora-emerald">Biodiversidad Urbana y Nativa</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-asora-forest tracking-tight mt-0.5">
+                        ESPECIES MONITOREADAS Y REGISTROS DE LA COMUNIDAD
+                    </h2>
+                    <p class="text-gray-600 text-sm mt-1">
+                        Conocé las especies emblemáticas que protegemos en Paraguay y explorá los últimos avistamientos ciudadanos.
+                    </p>
+                </div>
+
+                <!-- Buscador y Filtros de Comunidad -->
+                <div class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+                    <div class="relative flex-grow sm:w-64">
+                        <i class="ph ph-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="gallery-search" oninput="renderCommunityFeed()" placeholder="Buscar especie, ciudad o usuario..." class="w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2 text-sm focus:border-asora-emerald focus:outline-none">
+                    </div>
+                    <select id="gallery-species-filter" onchange="renderCommunityFeed()" class="rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-800 focus:border-asora-emerald focus:outline-none">
+                        <option value="all">Todas las especies</option>
+                        <option value="Guacamayo Rojo">Guacamayo Rojo (Gua'a Pytã)</option>
+                        <option value="Guacamayo Azul y Amarillo">Guacamayo Azul y Amarillo</option>
+                        <option value="Guacamayo Azul">Guacamayo Azul (Gua'a Hovy)</option>
+                        <option value="Loro Hablador">Loro Hablador (Gua'a Sayju)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Nuestras Especies Emblemáticas (4 Tarjetas) -->
+            <div>
+                <h3 class="text-lg font-extrabold text-asora-forest mb-4">Nuestras Especies Emblemáticas</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Especie 1: Guacamayo Rojo -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="h-44 overflow-hidden bg-gray-100">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg/640px-Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg" onerror="handleBirdImgError(this, 'Guacamayo Rojo')" alt="Guacamayo Rojo" class="bird-photo w-full h-full">
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="font-extrabold text-gray-900 text-sm leading-tight">Guacamayo Rojo (Gua'a Pytã)</h4>
+                                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">En peligro · Urbano</span>
+                                </div>
+                                <p class="text-xs italic text-gray-500 mt-0.5">Ara chloropterus</p>
+                                <p class="text-xs text-gray-600 mt-2 leading-relaxed">Habita en Luque, Asunción y Central. Identificable por su plumaje rojo intenso y alas verdes y azules.</p>
+                            </div>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <button onclick="openSpeciesModal('Guacamayo Rojo')" class="w-full py-2 px-3 rounded-xl border border-asora-emerald text-asora-forest hover:bg-asora-mint text-xs font-bold transition-colors">
+                                Ver Ficha y Mapa
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Especie 2: Guacamayo Azul y Amarillo -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="h-44 overflow-hidden bg-gray-100">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Ara_ararauna_Luc_Viatour.jpg/640px-Ara_ararauna_Luc_Viatour.jpg" onerror="handleBirdImgError(this, 'Guacamayo Azul y Amarillo')" alt="Guacamayo Azul y Amarillo" class="bird-photo w-full h-full">
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="font-extrabold text-gray-900 text-sm leading-tight">Azul y Amarillo (Gua'a Kaninde)</h4>
+                                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Vulnerable</span>
+                                </div>
+                                <p class="text-xs italic text-gray-500 mt-0.5">Ara ararauna</p>
+                                <p class="text-xs text-gray-600 mt-2 leading-relaxed">Frecuente en zonas arboladas de Central y Norte de la Región Oriental. Pecho amarillo dorado vibrante.</p>
+                            </div>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <button onclick="openSpeciesModal('Guacamayo Azul y Amarillo')" class="w-full py-2 px-3 rounded-xl border border-asora-emerald text-asora-forest hover:bg-asora-mint text-xs font-bold transition-colors">
+                                Ver Ficha y Mapa
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Especie 3: Guacamayo Azul -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="h-44 overflow-hidden bg-gray-100">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg/640px-Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg" onerror="handleBirdImgError(this, 'Guacamayo Azul')" alt="Guacamayo Azul" class="bird-photo w-full h-full">
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="font-extrabold text-gray-900 text-sm leading-tight">Guacamayo Azul (Gua'a Hovy)</h4>
+                                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">Amenazado</span>
+                                </div>
+                                <p class="text-xs italic text-gray-500 mt-0.5">Anodorhynchus hyacinthinus</p>
+                                <p class="text-xs text-gray-600 mt-2 leading-relaxed">El guacamayo más grande del mundo, de plumaje azul cobalto profundo y detalles amarillos en el rostro.</p>
+                            </div>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <button onclick="openSpeciesModal('Guacamayo Azul')" class="w-full py-2 px-3 rounded-xl border border-asora-emerald text-asora-forest hover:bg-asora-mint text-xs font-bold transition-colors">
+                                Ver Ficha y Mapa
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Especie 4: Loro Hablador -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div>
+                            <div class="h-44 overflow-hidden bg-gray-100">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Amazona_aestiva_-upper_body-8a.jpg/640px-Amazona_aestiva_-upper_body-8a.jpg" onerror="handleBirdImgError(this, 'Loro Hablador')" alt="Loro Hablador" class="bird-photo w-full h-full">
+                            </div>
+                            <div class="p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="font-extrabold text-gray-900 text-sm leading-tight">Loro Hablador (Gua'a Sayju)</h4>
+                                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Nativo · Común</span>
+                                </div>
+                                <p class="text-xs italic text-gray-500 mt-0.5">Amazona aestiva</p>
+                                <p class="text-xs text-gray-600 mt-2 leading-relaxed">Muy adaptado a entornos urbanos y suburbanos en toda el área metropolitana de Asunción y Central.</p>
+                            </div>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <button onclick="openSpeciesModal('Loro Hablador')" class="w-full py-2 px-3 rounded-xl border border-asora-emerald text-asora-forest hover:bg-asora-mint text-xs font-bold transition-colors">
+                                Ver Ficha y Mapa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Últimos Avistamientos Reportados por la Ciudadanía -->
+            <div class="space-y-4 pt-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-extrabold text-asora-forest">ÚLTIMOS AVISTAMIENTOS REPORTADOS POR LA CIUDADANÍA</h3>
+                    <span class="text-xs text-gray-500">Avistamientos enviados por la comunidad</span>
+                </div>
+                <div id="community-sightings-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Renderizado dinámicamente por renderCommunityFeed() -->
+                </div>
+            </div>
+
+            <!-- Banner CTA Inferior -->
+            <div class="bg-asora-mint border border-asora-mintBorder rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p class="text-sm text-asora-forest font-medium text-center sm:text-left">
+                    <strong>¿Viste un guacamayo libre en tu barrio?</strong> Ayudanos a protegerlo sumando tu reporte al mapa nacional.
+                </p>
+                <button onclick="switchTab('registrar')" class="shrink-0 bg-asora-emerald hover:bg-asora-emeraldHover text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-colors">
+                    Registrar Avistamiento en el Mapa
+                </button>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SECCIÓN 5: CONTACTO OFICIAL Y REDES SOCIALES
+             ===================================================================== -->
+        <section id="section-redes" class="view-section hidden space-y-6">
+            <div class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+                <div class="grid lg:grid-cols-[1fr_1.15fr]">
+                    <div class="p-6 sm:p-8 lg:p-10">
+                        <span class="text-xs font-bold uppercase tracking-[0.18em] text-asora-emerald">ASORA Paraguay</span>
+                        <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-asora-forest">Contactanos y sumate</h2>
+                        <p class="mt-3 max-w-xl text-sm leading-7 text-gray-600">
+                            Consultas sobre avistamientos, reservas, visitas guiadas, talleres educativos y colaboración institucional.
+                        </p>
+                        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                            <a href="https://wa.me/595981443344?text=Hola%20ASORA%20Paraguay%2C%20quisiera%20consultar%20sobre%20visitas%2C%20talleres%20o%20reportes." target="_blank" rel="noopener noreferrer"
+                               class="group rounded-2xl border border-emerald-200 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#25D366] text-white"><i class="ph-fill ph-whatsapp-logo text-2xl"></i></span>
+                                    <div><p class="text-xs font-bold text-emerald-800">WhatsApp oficial</p><p class="text-base font-extrabold text-gray-900">0981 443 344</p></div>
+                                </div>
+                            </a>
+                            <button type="button" onclick="copyWhatsAppNumber()" class="rounded-2xl border border-gray-200 bg-gray-50 p-4 text-left transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-asora-forest border border-gray-200"><i class="ph-bold ph-copy text-xl"></i></span>
+                                    <div><p class="text-xs font-bold text-gray-500">Copiar número</p><p class="text-sm font-extrabold text-gray-900">595 981 443 344</p></div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-100 bg-asora-bg p-6 sm:p-8 lg:border-l lg:border-t-0">
+                        <h3 class="text-sm font-extrabold text-gray-900">Seguinos y compartí la conservación</h3>
+                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                            <a href="https://www.facebook.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="rounded-2xl border border-blue-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+                                <i class="ph-fill ph-facebook-logo text-3xl text-[#1877F2]"></i>
+                                <p class="mt-3 text-sm font-extrabold text-gray-900">Facebook</p>
+                                <p class="mt-1 text-xs text-gray-500">@asoraparaguay</p>
+                                <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-blue-700">Visitar página <i class="ph-bold ph-arrow-up-right"></i></span>
+                            </a>
+                            <a href="https://www.instagram.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="rounded-2xl border border-pink-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+                                <i class="ph-fill ph-instagram-logo text-3xl text-[#E4405F]"></i>
+                                <p class="mt-3 text-sm font-extrabold text-gray-900">Instagram</p>
+                                <p class="mt-1 text-xs text-gray-500">@asoraparaguay</p>
+                                <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-pink-700">Visitar perfil <i class="ph-bold ph-arrow-up-right"></i></span>
+                            </a>
+                        </div>
+                        <a href="https://www.google.com/maps/search/?api=1&query=ASORA+Paraguay+Luque+Central" target="_blank" rel="noopener noreferrer"
+                           class="mt-3 flex items-center justify-between rounded-2xl border border-gray-200 bg-white px-4 py-3 text-xs font-bold text-gray-700 transition hover:border-asora-emerald hover:text-asora-forest">
+                            <span class="flex items-center gap-2"><i class="ph-fill ph-map-pin text-lg text-asora-emerald"></i>ASORA Paraguay · Luque, Central</span>
+                            <i class="ph-bold ph-arrow-up-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         FOOTER INSTITUCIONAL CON LOGOTIPO Y REDES SOCIALES OFICIALES
+         ===================================================================== -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- Logotipo y Razón Social -->
+                <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <img src="asora-logo.png" 
+                         onerror="handleLogoError(this)" 
+                         alt="ASORA PARAGUAY - Gua'a urbanos" 
+                         class="h-14 w-auto max-w-[210px] object-contain rounded-lg">
+                    <div>
+                        <p class="text-sm font-extrabold text-asora-brandNavy">ASORA / ASORA Paraguay</p>
+                        <p class="text-xs text-gray-500">Asociación de Ornitófilos y Afines del Paraguay · Luque, Central</p>
+                    </div>
+                </div>
+
+                <!-- Enlaces a Redes Sociales Oficiales y WhatsApp -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <a href="https://www.facebook.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition-colors">
+                        <i class="ph-fill ph-facebook-logo text-lg text-blue-600"></i>
+                        <span>Facebook</span>
+                    </a>
+                    <a href="https://www.instagram.com/asoraparaguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200 text-xs font-bold transition-colors">
+                        <i class="ph-fill ph-instagram-logo text-lg text-pink-600"></i>
+                        <span>Instagram</span>
+                    </a>
+                    <a href="https://wa.me/595981443344?text=Hola%20ASORA%20Paraguay" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors">
+                        <i class="ph-fill ph-whatsapp-logo text-lg text-emerald-600"></i>
+                        <span>WhatsApp: 0981 443 344</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- =====================================================================
+         MODAL DE AGENDAMIENTO DE VISITAS Y TALLERES (CON CÁLCULO EN GUARANÍES)
+         ===================================================================== -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h3 class="text-lg font-extrabold text-asora-forest">Confirmar Reserva</h3>
+                <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-600 p-1">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <form onsubmit="confirmBooking(event)" class="mt-4 space-y-4">
+                <div class="bg-asora-mint/60 border border-asora-mintBorder rounded-xl p-3.5 space-y-1">
+                    <p class="text-xs text-asora-forest font-bold uppercase tracking-wider">Actividad Seleccionada</p>
+                    <p id="modal-activity-title" class="text-sm font-extrabold text-gray-900"></p>
+                    <p id="modal-activity-slot" class="text-xs text-gray-600"></p>
+                    <div class="pt-1.5 mt-1.5 border-t border-asora-mintBorder flex items-center justify-between text-xs">
+                        <span id="modal-tier-label" class="font-semibold text-asora-brandNavy"></span>
+                        <span id="modal-unit-price" class="font-extrabold text-asora-forest"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Nombre y Apellido / Institución</label>
+                    <input type="text" id="booking-name" required placeholder="Ej: Juan Pérez / Colegio Nacional..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-asora-emerald focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Teléfono / WhatsApp</label>
+                        <input type="tel" id="booking-phone" required placeholder="0981 443 344" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-asora-emerald focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Cantidad de participantes</label>
+                        <select id="booking-people" onchange="updateBookingTotal()" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-asora-emerald focus:outline-none">
+                            <option value="1">1 persona</option>
+                            <option value="2" selected>2 personas</option>
+                            <option value="4">4 personas</option>
+                            <option value="6">6 personas</option>
+                            <option value="15">15 personas (Grupo)</option>
+                            <option value="30">30 personas (Colegio/Facultad)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 rounded-xl px-4 py-2.5 border border-gray-200 flex items-center justify-between">
+                    <span class="text-xs font-semibold text-gray-600">Contribución total estimada:</span>
+                    <span id="modal-total-gs" class="text-base font-extrabold text-asora-forest">80.000 Gs.</span>
+                </div>
+
+                <div class="pt-1 flex gap-3">
+                    <button type="button" onclick="closeBookingModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-asora-emerald hover:bg-asora-emeraldHover text-white text-sm font-bold shadow-sm">
+                        Confirmar Reserva
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DE FICHA TÉCNICA DE ESPECIE
+         ===================================================================== -->
+    <div id="species-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100">
+            <div class="relative h-60 bg-gray-100">
+                <img id="sp-modal-img" src="" alt="" class="bird-photo w-full h-full">
+                <button onclick="closeSpeciesModal()" class="absolute top-3 right-3 bg-white/90 hover:bg-white text-gray-800 rounded-full p-2 shadow">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 to-transparent p-5">
+                    <h3 id="sp-modal-title" class="text-xl font-extrabold text-white"></h3>
+                    <p id="sp-modal-sci" class="text-xs italic text-emerald-300"></p>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <p id="sp-modal-desc" class="text-sm text-gray-700 leading-relaxed"></p>
+                <div class="grid grid-cols-2 gap-3 bg-asora-bg p-3.5 rounded-xl text-xs">
+                    <div>
+                        <span class="text-gray-500 block">Alimentación principal</span>
+                        <strong id="sp-modal-diet" class="text-gray-900"></strong>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block">Zonas frecuentes en Central</span>
+                        <strong id="sp-modal-zones" class="text-gray-900"></strong>
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="closeSpeciesModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cerrar
+                    </button>
+                    <button id="sp-modal-map-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-asora-emerald hover:bg-asora-emeraldHover text-white text-sm font-bold flex items-center justify-center gap-2">
+                        <i class="ph-bold ph-map-pin"></i>
+                        <span>Ver avistamientos en el Mapa</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =====================================================================
+         JAVASCRIPT: MAPAS LEAFLET SIN API KEY, DATOS VERIFICADOS Y LÓGICA
+         ===================================================================== -->
+    <script>
+        // ---------------------------------------------------------------------
+        // 1. CATÁLOGO DE ESPECIES DE PARAGUAY (FOTOS REALES VERIFICADAS)
+        // ---------------------------------------------------------------------
+        const speciesCatalog = {
+            'Guacamayo Rojo': {
+                guarani: "Gua'a Pytã",
+                scientific: 'Ara chloropterus',
+                color: '#DC2626',
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg/640px-Ara_chloropterus_-Jurong_Bird_Park%2C_Singapore-8a.jpg',
+                desc: 'El Guacamayo Rojo (Ara chloropterus) es el emblema de la repoblación urbana en Luque y Gran Asunción. Posee plumaje rojo carmesí intenso, franja verde en las alas y plumas remeras azul turquesa.',
+                diet: 'Frutos de lapacho (tajy), coco mbokaja, guayaba y semillas',
+                zones: 'Luque Centro, Loma Merlo, Jardín Botánico, Fernando de la Mora'
+            },
+            'Guacamayo Azul y Amarillo': {
+                guarani: "Gua'a Kaninde",
+                scientific: 'Ara ararauna',
+                color: '#F59E0B',
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Ara_ararauna_Luc_Viatour.jpg/640px-Ara_ararauna_Luc_Viatour.jpg',
+                desc: 'Conocido en guaraní como Gua\'a Kaninde, destaca por su dorso azul brillante, frente verde esmeralda y pecho amarillo dorado intenso. Muy sociable y frecuentemente visto en parejas.',
+                diet: 'Nueces de palmera, frutos nativos y brotes tiernos',
+                zones: 'San Lorenzo (UNA), Luque, Asunción y Región Oriental'
+            },
+            'Guacamayo Azul': {
+                guarani: "Gua'a Hovy",
+                scientific: 'Anodorhynchus hyacinthinus',
+                color: '#2563EB',
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg/640px-Anodorhynchus_hyacinthinus_-Hyacinth_Macaw-8.jpg',
+                desc: 'El Gua\'a Hovy o Guacamayo Jacinto es el guacamayo de mayor tamaño en el mundo, reconocible por su plumaje azul cobalto uniforme y los anillos amarillos alrededor de los ojos y el pico.',
+                diet: 'Especialista en frutos de palmeras nativas (mbokaja)',
+                zones: 'Villa Elisa, Norte de la Región Oriental y santuarios protegidos'
+            },
+            'Loro Hablador': {
+                guarani: "Gua'a Sayju",
+                scientific: 'Amazona aestiva',
+                color: '#10B981',
+                image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Amazona_aestiva_-upper_body-8a.jpg/640px-Amazona_aestiva_-upper_body-8a.jpg',
+                desc: 'El Loro Hablador (Amazona aestiva) presenta plumaje verde vibrante con frente azul celeste y mejillas amarillas. Muy presente en plazas arboladas de Gran Asunción.',
+                diet: 'Frutos silvestres, cítricos, semillas y flores',
+                zones: 'Todo Gran Asunción, Luque, Lambaré y Central'
+            }
+        };
+
+        // Los avistamientos se cargan desde el servicio compartido; no hay datos precargados.
+        const API_BASE_URL = window.location.protocol === 'file:'
+            ? ''
+            : (window.ASORA_API_URL || window.location.origin).replace(/\/$/, '');
+        let sightingsData = [];
+        let publicAgendaEvents = [];
+        let activeAgendaFilter = 'all';
+        let liveUpdates;
+
+        let homeMap = null;
+        let detailedMap = null;
+        let homeBaseLayers = {};
+        let detailedBaseLayers = {};
+        let homeMarkersLayer = null;
+        let detailedMarkersLayer = null;
+        let tempPinMarker = null;
+        let quickPinMarker = null;
+        let homeUserLocationMarker = null;
+        let detailedUserLocationMarker = null;
+        let lastKnownUserLocation = null;
+        let totalSightings = 0;
+        let userBookings = [];
+        let currentBookingContext = { eventId: '', title: '', slot: '', unitPrice: 0, tier: 'general', tierLabel: '' };
+        let uploadedQuickImage = null;
+        let uploadedDetailedImage = null;
+
+        async function apiRequest(path, options = {}) {
+            if (!API_BASE_URL) {
+                throw new Error('El sitio debe abrirse desde el servidor de ASORA para enviar y consultar información compartida.');
+            }
+            const response = await fetch(`${API_BASE_URL}${path}`, {
+                credentials: 'include',
+                ...options,
+                headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+            });
+            let body = {};
+            try {
+                body = await response.json();
+            } catch {
+                throw new Error('El servidor devolvió una respuesta no válida. Intentá nuevamente más tarde.');
+            }
+            if (!response.ok) throw new Error(body.error || `Error HTTP ${response.status}`);
+            return body;
+        }
+
+        function normalizeSighting(item) {
+            const species = speciesCatalog[item.species] || {};
+            const statusLabels = { pending: 'Pendiente de revisión', reviewed: 'Revisado', rejected: 'Descartado' };
+            const createdAt = item.created_at ? new Date(item.created_at) : null;
+            return {
+                ...item,
+                id: String(item.id),
+                guarani: item.guarani || species.guarani || '',
+                scientific: item.scientific || species.scientific || '',
+                image: item.image_data || item.image || species.image || '',
+                observer: item.observer || 'Anónimo',
+                location: item.location || 'Ubicación marcada por el usuario',
+                notes: [item.behavior, item.notes].filter(Boolean).join('. ') || 'Sin notas adicionales.',
+                status: statusLabels[item.status] || item.status || 'Pendiente de revisión',
+                timeAgo: item.timeAgo || (createdAt && !Number.isNaN(createdAt.getTime())
+                    ? createdAt.toLocaleString('es-PY')
+                    : 'Reportado recientemente'),
+                isRecent24h: item.isRecent24h ?? Boolean(createdAt && Date.now() - createdAt.getTime() < 24 * 60 * 60 * 1000)
+            };
+        }
+
+        function setSightings(items) {
+            sightingsData = items.map(normalizeSighting).filter(item => item.status !== 'Descartado');
+            updateCountersAndViews();
+        }
+
+        function applySightingUpdate(item) {
+            const updated = normalizeSighting(item);
+            sightingsData = sightingsData.filter(existing => existing.id !== updated.id);
+            if (updated.status !== 'Descartado') sightingsData.unshift(updated);
+            updateCountersAndViews();
+        }
+
+        function removeSighting(id) {
+            sightingsData = sightingsData.filter(item => item.id !== String(id));
+            updateCountersAndViews();
+        }
+
+        function renderPublicAgenda() {
+            const container = document.getElementById('public-agenda-events');
+            if (!container) return;
+            const visibleEvents = publicAgendaEvents.filter(event =>
+                activeAgendaFilter === 'all' || event.kind === activeAgendaFilter
+            );
+            if (!visibleEvents.length) {
+                container.innerHTML = `<p class="rounded-xl bg-gray-50 p-4 text-xs leading-relaxed text-gray-600">${
+                    publicAgendaEvents.length
+                        ? 'No hay actividades de este tipo publicadas en este momento.'
+                        : 'Todavía no hay fechas publicadas. Volvé a consultar más adelante.'
+                }</p>`;
+                return;
+            }
+
+            container.innerHTML = visibleEvents.map(event => {
+                const date = new Date(event.starts_at);
+                const dateText = Number.isNaN(date.getTime()) ? 'Fecha por confirmar' : date.toLocaleString('es-PY', {
+                    dateStyle: 'long',
+                    timeStyle: 'short'
+                });
+                const kindText = event.kind === 'taller' ? 'Taller educativo' : 'Visita guiada';
+                const specialOption = Number.isInteger(event.special_contribution_gs)
+                    ? `<p class="mt-1 text-[11px] text-amber-800">Opción especial: ${formatGuaranies(event.special_contribution_gs)} por persona</p>`
+                    : '';
+                const place = event.location ? `<p class="mt-1 text-[11px] text-gray-500">${escapeHtml(event.location)}</p>` : '';
+                const description = event.description
+                    ? `<p class="mt-2 text-xs leading-relaxed text-gray-600">${escapeHtml(event.description)}</p>`
+                    : '';
+                const capacity = Number.isInteger(event.capacity)
+                    ? `<p class="mt-1 text-[11px] text-gray-500">Cupo máximo: ${event.capacity} personas</p>`
+                    : '';
+                return `
+                    <article class="rounded-xl border border-gray-200 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wide text-asora-emerald">${kindText}</span>
+                                <h4 class="mt-1 text-sm font-bold text-gray-900">${escapeHtml(event.title)}</h4>
+                            </div>
+                            <span class="text-[11px] font-semibold text-asora-forest">${dateText}</span>
+                        </div>
+                        ${place}${description}
+                        <p class="mt-2 text-xs font-semibold text-gray-700">Aporte general: ${formatGuaranies(event.contribution_gs)} por persona</p>
+                        ${specialOption}${capacity}
+                        <p class="mt-2 text-[11px] text-gray-500">Duración: ${event.duration_minutes} minutos</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button type="button" data-book-event="${escapeHtml(event.id)}" data-book-tier="general" class="rounded-lg bg-asora-emerald px-3 py-2 text-xs font-bold text-white hover:bg-asora-emeraldHover">Reservar</button>
+                            ${Number.isInteger(event.special_contribution_gs)
+                                ? `<button type="button" data-book-event="${escapeHtml(event.id)}" data-book-tier="special" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100">Reservar opción especial</button>`
+                                : ''}
+                        </div>
+                    </article>`;
+            }).join('');
+
+            container.querySelectorAll('[data-book-event]').forEach(button => {
+                button.addEventListener('click', () => openBookingModalForEvent(button.dataset.bookEvent, button.dataset.bookTier));
+            });
+        }
+
+        async function refreshPublicAgenda() {
+            try {
+                const result = await apiRequest('/api/agenda');
+                publicAgendaEvents = result.events;
+                renderPublicAgenda();
+            } catch (error) {
+                const container = document.getElementById('public-agenda-events');
+                if (container) {
+                    container.innerHTML = `<p class="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">${escapeHtml(error.message)} La agenda no está disponible.</p>`;
+                }
+            }
+        }
+
+        function connectLiveUpdates() {
+            if (!API_BASE_URL || !window.EventSource) return;
+            liveUpdates = new EventSource(`${API_BASE_URL}/api/events`, { withCredentials: true });
+            liveUpdates.onopen = () => {
+                const status = document.getElementById('public-connection-status');
+                if (status) status.textContent = 'Sincronización en vivo activa';
+            };
+            liveUpdates.addEventListener('init', event => {
+                const data = JSON.parse(event.data);
+                setSightings(data.sightings);
+                publicAgendaEvents = data.events;
+                renderPublicAgenda();
+            });
+            liveUpdates.addEventListener('sighting:new', event => applySightingUpdate(JSON.parse(event.data)));
+            liveUpdates.addEventListener('sighting:updated', event => applySightingUpdate(JSON.parse(event.data)));
+            liveUpdates.addEventListener('sighting:deleted', event => removeSighting(JSON.parse(event.data).id));
+            liveUpdates.addEventListener('agenda:updated', refreshPublicAgenda);
+            liveUpdates.addEventListener('error', () => {
+                const status = document.getElementById('public-connection-status');
+                if (status) status.textContent = 'Reconectando…';
+                const container = document.getElementById('public-agenda-events');
+                if (!publicAgendaEvents.length && container && !container.textContent.includes('no está disponible')) {
+                    container.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">Conexión en pausa. Intentando sincronizar la agenda…</p>';
+                }
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. NAVEGACIÓN ENTRE PESTAÑAS (Incluye "Mapa de Avistamientos")
+        // ---------------------------------------------------------------------
+        function switchTab(tabName) {
+            // Si elige "Mapa de Avistamientos", abrimos la vista con el mapa grande de Gran Asunción
+            const sectionToShow = (tabName === 'mapa') ? 'registrar' : tabName;
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`section-${sectionToShow}`);
+            if (target) target.classList.remove('hidden');
+
+            // Actualizar estilos de botones desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                    btn.classList.remove('text-gray-600', 'font-medium');
+                } else {
+                    btn.classList.remove('bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                    btn.classList.add('text-gray-600', 'font-medium');
+                }
+            });
+
+            // Actualizar estilos de botones móvil
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                    btn.classList.remove('text-gray-700', 'font-medium');
+                } else {
+                    btn.classList.remove('bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                    btn.classList.add('text-gray-700', 'font-medium');
+                }
+            });
+
+            // Recalcular tamaño de Leaflet para evitar contenedores grises
+            setTimeout(() => {
+                if (sectionToShow === 'inicio' && homeMap) {
+                    homeMap.invalidateSize();
+                }
+                if (sectionToShow === 'registrar') {
+                    if (!detailedMap) {
+                        initDetailedMap();
+                    } else {
+                        detailedMap.invalidateSize();
+                    }
+                    if (tabName === 'mapa') {
+                        document.getElementById('detailed-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            }, 120);
+
+            if (tabName !== 'mapa') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function toggleMobileMenu(forceState) {
+            const menu = document.getElementById('mobile-menu');
+            const backdrop = document.getElementById('mobile-menu-backdrop');
+            const button = document.getElementById('mobile-menu-btn');
+            const shouldOpen = typeof forceState === 'boolean'
+                ? forceState
+                : menu.classList.contains('hidden');
+
+            if (shouldOpen) {
+                menu.classList.remove('hidden');
+                backdrop.classList.remove('hidden');
+                requestAnimationFrame(() => menu.classList.add('mobile-open'));
+                menu.setAttribute('aria-hidden', 'false');
+                button.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            } else {
+                menu.classList.remove('mobile-open');
+                menu.setAttribute('aria-hidden', 'true');
+                button.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+                setTimeout(() => {
+                    menu.classList.add('hidden');
+                    backdrop.classList.add('hidden');
+                }, 220);
+            }
+        }
+
+        function toggleQuickActions() {
+            const menu = document.getElementById('quick-actions-menu');
+            const button = document.getElementById('quick-actions-btn');
+            const willOpen = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden');
+            button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+
+        async function copyWhatsAppNumber() {
+            try {
+                await navigator.clipboard.writeText('+595981443344');
+                showToast('Número copiado: 0981 443 344');
+            } catch (error) {
+                showToast('WhatsApp oficial: 0981 443 344');
+            }
+        }
+
+        async function shareASORA() {
+            const shareData = {
+                title: 'ASORA Paraguay',
+                text: 'Conservación, educación y monitoreo de aves en Luque y Paraguay.',
+                url: window.location.href
+            };
+            try {
+                if (navigator.share) {
+                    await navigator.share(shareData);
+                } else {
+                    await navigator.clipboard.writeText(window.location.href);
+                    showToast('Enlace de ASORA copiado');
+                }
+            } catch (error) {
+                // El usuario puede cancelar el diálogo sin afectar la página.
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. CAPAS DE MAPA GRATUITAS SIN API KEY (ESRI SATÉLITE + CARTO CALLES)
+        // ---------------------------------------------------------------------
+        function createFreeTileLayers() {
+            // Vista Satelital Esri World Imagery + Etiquetas de ciudades/calles
+            const satelliteImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; ASORA Paraguay',
+                maxZoom: 19
+            });
+            const satelliteLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19
+            });
+            const satelliteGroup = L.layerGroup([satelliteImagery, satelliteLabels]);
+
+            // Vista Mapa Urbano / Calles limpio
+            const streetsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO | ASORA Paraguay',
+                maxZoom: 19
+            });
+
+            return {
+                satellite: satelliteGroup,
+                streets: streetsLayer
+            };
+        }
+
+        function setMapBaseLayer(mapTarget, mode, btnEl) {
+            if (mapTarget === 'home' && homeMap) {
+                homeMap.removeLayer(homeBaseLayers.satellite);
+                homeMap.removeLayer(homeBaseLayers.streets);
+                homeBaseLayers[mode].addTo(homeMap);
+
+                document.querySelectorAll('.home-layer-btn').forEach(b => {
+                    b.classList.remove('bg-asora-forest', 'text-white');
+                    b.classList.add('text-gray-700', 'hover:bg-gray-100');
+                });
+            } else if (mapTarget === 'detailed' && detailedMap) {
+                detailedMap.removeLayer(detailedBaseLayers.satellite);
+                detailedMap.removeLayer(detailedBaseLayers.streets);
+                detailedBaseLayers[mode].addTo(detailedMap);
+
+                document.querySelectorAll('.detailed-layer-btn').forEach(b => {
+                    b.classList.remove('bg-asora-forest', 'text-white');
+                    b.classList.add('text-gray-700', 'hover:bg-gray-100');
+                });
+            }
+            btnEl.classList.remove('text-gray-700', 'hover:bg-gray-100');
+            btnEl.classList.add('bg-asora-forest', 'text-white');
+        }
+
+        function createBirdPinIcon(species) {
+            const info = speciesCatalog[species] || speciesCatalog['Guacamayo Rojo'];
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="custom-pin" style="background-color: ${info.color}; width: 34px; height: 34px;">
+                        <i class="ph-fill ph-bird text-white text-base"></i>
+                       </div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 34],
+                popupAnchor: [0, -34]
+            });
+        }
+
+        function buildPopupHTML(item) {
+            return `
+                <div class="w-64 font-sans">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-1.5 mb-2">
+                        <span class="text-xs font-extrabold text-emerald-800">Avistamiento #${escapeHtml(item.id)}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">${escapeHtml(item.timeAgo)}</span>
+                    </div>
+                    <div class="flex gap-2.5 items-center mb-2">
+                        <img src="${escapeHtml(item.image)}" onerror="handleBirdImgError(this, '${escapeHtml(item.species)}')" class="bird-photo w-16 h-16 rounded-lg flex-shrink-0 border border-gray-200" alt="${escapeHtml(item.species)}">
+                        <div>
+                            <p class="text-xs font-bold text-gray-900 leading-tight">${escapeHtml(item.species)}</p>
+                            <p class="text-[11px] text-gray-600 mt-0.5">Cantidad: <strong>${escapeHtml(item.count)}</strong></p>
+                            <p class="text-[11px] text-gray-500 truncate max-w-[145px]">${escapeHtml(item.location)}</p>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-600 bg-gray-50 p-2 rounded-lg leading-snug mb-1.5">
+                        "${escapeHtml(item.notes)}"
+                    </p>
+                    ${item.observed_at ? `<p class="text-[10px] text-gray-500 mb-1">Observado: ${escapeHtml(item.observed_at)}</p>` : ''}
+                    <div class="flex items-center justify-between text-[10px] text-gray-500">
+                        <span>Por: <strong class="text-gray-700">${escapeHtml(item.observer)}</strong></span>
+                        <span class="text-amber-700 font-bold">${escapeHtml(item.status)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(value) {
+            const element = document.createElement('span');
+            element.textContent = String(value === null || value === undefined ? '' : value);
+            return element.innerHTML;
+        }
+
+        function initHomeMap() {
+            homeMap = L.map('home-map').setView([-25.2900, -57.5300], 11);
+            homeBaseLayers = createFreeTileLayers();
+            // Vista Satelital activa por defecto en el inicio (tal como el diseño)
+            homeBaseLayers.satellite.addTo(homeMap);
+
+            homeMarkersLayer = L.layerGroup().addTo(homeMap);
+            renderHomeMarkers();
+            homeMap.on('click', function(e) {
+                setManualSightingLocation('home', e.latlng);
+            });
+            locateUserOnMap('home', false);
+        }
+
+        function renderHomeMarkers() {
+            if (!homeMarkersLayer) return;
+            homeMarkersLayer.clearLayers();
+
+            sightingsData.filter(item => item.status !== 'Descartado').forEach(item => {
+                const marker = L.marker([item.lat, item.lng], {
+                    icon: createBirdPinIcon(item.species)
+                });
+                marker.bindPopup(buildPopupHTML(item));
+                homeMarkersLayer.addLayer(marker);
+            });
+        }
+
+        function initDetailedMap() {
+            detailedMap = L.map('detailed-map').setView([-25.2900, -57.5300], 11);
+            detailedBaseLayers = createFreeTileLayers();
+            // Vista Calles limpia por defecto en el mapa detallado
+            detailedBaseLayers.streets.addTo(detailedMap);
+
+            detailedMarkersLayer = L.layerGroup().addTo(detailedMap);
+
+            // Permitir hacer clic en cualquier parte del mapa para marcar un avistamiento
+            detailedMap.on('click', function(e) {
+                setManualSightingLocation('detailed', e.latlng);
+            });
+
+            filterDetailedMap();
+            if (lastKnownUserLocation) {
+                centerMapOnUserLocation('detailed', lastKnownUserLocation);
+            }
+        }
+
+        function setManualSightingLocation(target, latlng) {
+            const lat = latlng.lat.toFixed(6);
+            const lng = latlng.lng.toFixed(6);
+            const marker = target === 'home' ? quickPinMarker : tempPinMarker;
+            const map = target === 'home' ? homeMap : detailedMap;
+            const markerRef = marker
+                ? marker.setLatLng(latlng)
+                : L.marker(latlng).addTo(map);
+
+            if (target === 'home') {
+                quickPinMarker = markerRef;
+                document.getElementById('quick-lat').value = lat;
+                document.getElementById('quick-lng').value = lng;
+                document.getElementById('quick-observation-fields').classList.remove('hidden');
+                const quickSubmit = document.getElementById('quick-submit-btn');
+                quickSubmit.disabled = false;
+                quickSubmit.classList.remove('bg-gray-300', 'text-gray-600');
+                quickSubmit.classList.add('bg-asora-emerald', 'text-white', 'hover:bg-asora-emeraldHover', 'shadow-md');
+                document.getElementById('quick-location-status').textContent =
+                    `Punto marcado manualmente: ${lat}, ${lng}. Ahora completá los datos del avistamiento.`;
+            } else {
+                tempPinMarker = markerRef;
+                document.getElementById('det-lat').value = lat;
+                document.getElementById('det-lng').value = lng;
+                document.getElementById('det-coords-display').textContent = `${lat}, ${lng} (Punto marcado por vos)`;
+                document.getElementById('det-observation-fields').classList.remove('hidden');
+                document.getElementById('det-extra-fields').classList.remove('hidden');
+            }
+            markerRef.bindPopup('<span class="text-xs font-bold text-emerald-800">Ubicación marcada manualmente para el avistamiento</span>').openPopup();
+        }
+
+        function centerMapOnUserLocation(target, coords) {
+            const map = target === 'home' ? homeMap : detailedMap;
+            if (!map) {
+                return;
+            }
+
+            const point = [coords.latitude, coords.longitude];
+            map.setView(point, 15);
+            const locationMarker = target === 'home' ? homeUserLocationMarker : detailedUserLocationMarker;
+            if (locationMarker) {
+                locationMarker.setLatLng(point);
+            } else {
+                const newMarker = L.circleMarker(point, {
+                    radius: 8,
+                    color: '#ffffff',
+                    weight: 3,
+                    fillColor: '#2563eb',
+                    fillOpacity: 1
+                }).addTo(map).bindPopup('Tu ubicación actual');
+                if (target === 'home') homeUserLocationMarker = newMarker;
+                else detailedUserLocationMarker = newMarker;
+            }
+        }
+
+        function locateUserOnMap(target, notify = true) {
+            const map = target === 'home' ? homeMap : detailedMap;
+            if (!map || !navigator.geolocation) {
+                showToast('No se puede acceder a la ubicación del dispositivo. Permití la ubicación o marcá el lugar manualmente en el mapa.');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    lastKnownUserLocation = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude
+                    };
+                    centerMapOnUserLocation(target, lastKnownUserLocation);
+                    if (notify) {
+                        showToast('Mapa centrado en tu ubicación actual. Marcá manualmente el punto del avistamiento.');
+                    }
+                },
+                (error) => {
+                    const messages = {
+                        1: 'Permiso de ubicación denegado. Podés marcar el lugar manualmente en el mapa.',
+                        2: 'No se pudo determinar tu ubicación. Podés marcar el lugar manualmente en el mapa.',
+                        3: 'La solicitud de ubicación tardó demasiado. Podés marcar el lugar manualmente en el mapa.'
+                    };
+                    showToast(messages[error.code] || 'No se pudo obtener tu ubicación. Podés marcar el lugar manualmente en el mapa.');
+                },
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        function filterDetailedMap() {
+            if (!detailedMarkersLayer) return;
+            detailedMarkersLayer.clearLayers();
+
+            const checkedSpecies = Array.from(document.querySelectorAll('.map-species-filter:checked')).map(cb => cb.value);
+            const timeFilter = document.querySelector('input[name="timeFilter"]:checked').value;
+
+            const filtered = sightingsData.filter(item => {
+                if (item.status === 'Descartado') return false;
+                const matchSpecies = checkedSpecies.includes(item.species);
+                const matchTime = timeFilter === 'all' || (timeFilter === '24h' && item.isRecent24h);
+                return matchSpecies && matchTime;
+            });
+
+            filtered.forEach((item, idx) => {
+                const marker = L.marker([item.lat, item.lng], {
+                    icon: createBirdPinIcon(item.species)
+                });
+                marker.bindPopup(buildPopupHTML(item));
+                detailedMarkersLayer.addLayer(marker);
+                if (idx === 0) {
+                    marker.openPopup();
+                }
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. FORMULARIOS DE REGISTRO DE AVISTAMIENTO Y SUBIDA DE FOTOS
+        // ---------------------------------------------------------------------
+        function handleImageUpload(input, labelId, context) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+                if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+                    input.value = '';
+                    showErrorToast('Elegí una imagen JPG, PNG, GIF o WebP de hasta 5 MB.');
+                    return;
+                }
+                document.getElementById(labelId).textContent = `✓ ${file.name}`;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (context === 'quick') {
+                        uploadedQuickImage = e.target.result;
+                    } else {
+                        uploadedDetailedImage = e.target.result;
+                        const previewBox = document.getElementById('det-preview-box');
+                        if (previewBox) {
+                            previewBox.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" alt="Previsualización">`;
+                        }
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function handleQuickSighting(e) {
+            e.preventDefault();
+            const lat = parseFloat(document.getElementById('quick-lat').value);
+            const lng = parseFloat(document.getElementById('quick-lng').value);
+            const species = document.getElementById('quick-species').value;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                showToast('Marcá manualmente el lugar del avistamiento en el mapa antes de continuar.');
+                return;
+            }
+            if (!species) {
+                showToast('Seleccioná la especie observada.');
+                return;
+            }
+            const reference = document.getElementById('quick-location').value.trim();
+            const location = reference || `Punto marcado en el mapa (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+            const count = parseInt(document.getElementById('quick-count').value, 10);
+            const activity = document.getElementById('quick-activity').value;
+            const submit = document.getElementById('quick-submit-btn');
+            submit.disabled = true;
+            try {
+                const result = await apiRequest('/api/sightings', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        species,
+                        count,
+                        location,
+                        lat,
+                        lng,
+                        observer: 'Anónimo',
+                        behavior: activity,
+                        notes: 'Reportado desde la web de ASORA Paraguay.',
+                        image: uploadedQuickImage || ''
+                    })
+                });
+                applySightingUpdate(result.sighting);
+                uploadedQuickImage = null;
+                document.getElementById('quick-sighting-form').reset();
+                document.getElementById('quick-file-label').textContent = 'Subir foto del avistamiento';
+                document.getElementById('quick-observation-fields').classList.add('hidden');
+                document.getElementById('quick-lat').value = '';
+                document.getElementById('quick-lng').value = '';
+                document.getElementById('quick-location-status').textContent =
+                    'Primero, marcá en el mapa el lugar exacto donde observaste el ave. La ubicación del dispositivo solo centra el mapa; no selecciona el punto por vos.';
+                submit.className = 'w-full py-3.5 px-5 bg-gray-300 text-gray-600 font-bold rounded-xl transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed';
+                if (quickPinMarker) {
+                    homeMap.removeLayer(quickPinMarker);
+                    quickPinMarker = null;
+                }
+                showToast('Avistamiento enviado y compartido con la comunidad.');
+                homeMap.setView([lat, lng], 14);
+            } catch (error) {
+                showErrorToast(`No se pudo enviar el avistamiento: ${error.message}`);
+                submit.disabled = false;
+            }
+        }
+
+        function selectSpeciesCard(el, speciesName) {
+            document.querySelectorAll('.species-card').forEach(card => {
+                card.classList.remove('border-2', 'border-asora-emerald', 'bg-asora-mint/40');
+                card.classList.add('border', 'border-gray-200');
+            });
+            el.classList.remove('border', 'border-gray-200');
+            el.classList.add('border-2', 'border-asora-emerald', 'bg-asora-mint/40');
+            document.getElementById('det-species').value = speciesName;
+        }
+
+        function selectBehaviorChip(el, behavior) {
+            document.querySelectorAll('.behavior-chip').forEach(chip => {
+                chip.classList.remove('border-asora-emerald', 'bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                chip.classList.add('border-gray-200', 'bg-gray-50', 'text-gray-700');
+            });
+            el.classList.remove('border-gray-200', 'bg-gray-50', 'text-gray-700');
+            el.classList.add('border-asora-emerald', 'bg-asora-mint', 'text-asora-forest', 'font-semibold');
+            document.getElementById('det-behavior').value = behavior;
+        }
+
+        async function handleDetailedSighting(e) {
+            e.preventDefault();
+            const species = document.getElementById('det-species').value;
+            const lat = parseFloat(document.getElementById('det-lat').value);
+            const lng = parseFloat(document.getElementById('det-lng').value);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                showToast('Marcá manualmente el lugar del avistamiento en el mapa antes de continuar.');
+                return;
+            }
+            if (!species) {
+                showToast('Seleccioná la especie observada antes de publicar el reporte.');
+                return;
+            }
+            const count = parseInt(document.getElementById('det-count').value, 10) || 1;
+            const behavior = document.getElementById('det-behavior').value;
+            const reference = document.getElementById('det-address').value.trim();
+            const address = reference || `Punto marcado en el mapa (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+            const observer = document.getElementById('det-observer').value.trim() || 'Anónimo';
+            const notes = document.getElementById('det-notes').value.trim();
+            const submit = document.querySelector('#detailed-sighting-form button[type="submit"]');
+            submit.disabled = true;
+            try {
+                const result = await apiRequest('/api/sightings', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        species,
+                        count,
+                        location: address,
+                        lat,
+                        lng,
+                        observer,
+                        behavior,
+                        notes: notes || '',
+                        observed_at: [document.getElementById('det-date').value, document.getElementById('det-time').value]
+                            .filter(Boolean).join(' '),
+                        image: uploadedDetailedImage || ''
+                    })
+                });
+                applySightingUpdate(result.sighting);
+                uploadedDetailedImage = null;
+                document.getElementById('det-file-label').textContent = 'Seleccionar foto JPG, PNG, GIF o WebP';
+                document.getElementById('det-preview-box').innerHTML = '<i class="ph-bold ph-image text-xl"></i>';
+                if (tempPinMarker && detailedMap) {
+                    detailedMap.removeLayer(tempPinMarker);
+                    tempPinMarker = null;
+                }
+                document.getElementById('det-lat').value = '';
+                document.getElementById('det-lng').value = '';
+                document.getElementById('det-species').value = '';
+                document.getElementById('det-coords-display').textContent = 'Todavía no marcaste un punto';
+                document.getElementById('det-observation-fields').classList.add('hidden');
+                document.getElementById('det-extra-fields').classList.add('hidden');
+                document.getElementById('detailed-sighting-form').reset();
+                document.querySelectorAll('.species-card').forEach(card => {
+                    card.classList.remove('border-2', 'border-asora-emerald', 'bg-asora-mint/40');
+                    card.classList.add('border', 'border-gray-200');
+                });
+                document.querySelectorAll('.behavior-chip').forEach(chip => {
+                    chip.classList.remove('border-asora-emerald', 'bg-asora-mint', 'text-asora-forest', 'font-semibold');
+                    chip.classList.add('border-gray-200', 'bg-gray-50', 'text-gray-700');
+                });
+                if (detailedMap) {
+                    filterDetailedMap();
+                    detailedMap.setView([lat, lng], 14);
+                }
+                showToast('Avistamiento enviado y compartido con la comunidad.');
+            } catch (error) {
+                showErrorToast(`No se pudo enviar el avistamiento: ${error.message}`);
+            } finally {
+                submit.disabled = false;
+            }
+        }
+
+        function updateCountersAndViews() {
+            totalSightings = sightingsData.length;
+            document.getElementById('hero-total-count').textContent = totalSightings;
+            document.getElementById('hero-total-label').textContent =
+                totalSightings === 1 ? 'avistamiento compartido' : 'avistamientos compartidos';
+            document.getElementById('detailed-total-count').textContent = totalSightings;
+            document.getElementById('detailed-count-label').textContent =
+                totalSightings === 1 ? 'reporte de la comunidad' : 'reportes de la comunidad';
+            document.getElementById('latest-report-badge').textContent =
+                totalSightings
+                    ? `${totalSightings} avistamiento${totalSightings === 1 ? '' : 's'} compartido${totalSightings === 1 ? '' : 's'}`
+                    : 'Todavía no hay avistamientos compartidos';
+            renderHomeMarkers();
+            if (detailedMarkersLayer) filterDetailedMap();
+            renderCommunityFeed();
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. SECCIÓN AGENDAS Y RESERVAS
+        // ---------------------------------------------------------------------
+        function filterAgendaCards(category, btnEl) {
+            activeAgendaFilter = category;
+            document.querySelectorAll('.agenda-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-asora-mint', 'text-asora-forest', 'font-bold');
+                btn.classList.add('text-gray-600', 'font-medium');
+            });
+            btnEl.classList.remove('text-gray-600', 'font-medium');
+            btnEl.classList.add('bg-asora-mint', 'text-asora-forest', 'font-bold');
+
+            document.querySelectorAll('.agenda-card').forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+            renderPublicAgenda();
+        }
+
+        function formatGuaranies(amount) {
+            return `${Number(amount || 0).toLocaleString('es-PY')} Gs.`;
+        }
+
+        function openBookingModalForEvent(eventId, tier) {
+            const event = publicAgendaEvents.find(item => item.id === eventId);
+            if (!event) {
+                showErrorToast('Esta actividad ya no está disponible. Actualizá la agenda e intentá otra vez.');
+                return;
+            }
+            const unitPrice = tier === 'special' ? event.special_contribution_gs : event.contribution_gs;
+            if (!Number.isInteger(unitPrice)) {
+                showErrorToast('La opción especial no está disponible para esta actividad.');
+                return;
+            }
+            const date = new Date(event.starts_at);
+            const slot = Number.isNaN(date.getTime()) ? 'Fecha por confirmar' : date.toLocaleString('es-PY', {
+                dateStyle: 'long',
+                timeStyle: 'short'
+            });
+            const tierLabel = tier === 'special' ? 'Opción especial' : 'Aporte general';
+            currentBookingContext = {
+                eventId: event.id,
+                title: event.title,
+                slot,
+                unitPrice,
+                tier,
+                tierLabel
+            };
+            document.getElementById('modal-activity-title').textContent = event.title;
+            document.getElementById('modal-activity-slot').textContent = `Fecha: ${slot}`;
+            document.getElementById('modal-tier-label').textContent = tierLabel;
+            document.getElementById('modal-unit-price').textContent = `${formatGuaranies(unitPrice)} / persona`;
+            updateBookingTotal();
+            document.getElementById('booking-modal').classList.remove('hidden');
+        }
+
+        function updateBookingTotal() {
+            const people = parseInt(document.getElementById('booking-people').value, 10) || 1;
+            const total = currentBookingContext.unitPrice * people;
+            document.getElementById('modal-total-gs').textContent = formatGuaranies(total);
+        }
+
+        function closeBookingModal() {
+            document.getElementById('booking-modal').classList.add('hidden');
+        }
+
+        async function confirmBooking(e) {
+            e.preventDefault();
+            const name = document.getElementById('booking-name').value.trim();
+            const phone = document.getElementById('booking-phone').value.trim();
+            const people = parseInt(document.getElementById('booking-people').value, 10) || 1;
+            const submit = document.querySelector('#booking-modal button[type="submit"]');
+            submit.disabled = true;
+            try {
+                const result = await apiRequest('/api/bookings', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        event_id: currentBookingContext.eventId,
+                        name,
+                        phone,
+                        people,
+                        tier: currentBookingContext.tier
+                    })
+                });
+                userBookings.push(result.reservation);
+                const totalFormatted = formatGuaranies(result.reservation.total_gs);
+                const statusDiv = document.getElementById('my-agenda-status');
+                statusDiv.innerHTML = `
+                    <span class="font-bold text-asora-forest">Reserva enviada (${userBookings.length}):</span>
+                    <span class="text-emerald-800 font-medium">${escapeHtml(currentBookingContext.title)} · ${escapeHtml(currentBookingContext.tierLabel)} (${people} pers. · Total estimado: ${escapeHtml(totalFormatted)}) a nombre de ${escapeHtml(name)}. ASORA debe confirmarla.</span>
+                `;
+                document.querySelector('#booking-modal form').reset();
+                closeBookingModal();
+                showToast('Reserva enviada a ASORA para confirmación.');
+            } catch (error) {
+                showErrorToast(`No se pudo enviar la reserva: ${error.message}`);
+            } finally {
+                submit.disabled = false;
+            }
+        }
+
+        function showHowItWorks() {
+            showToast('Las fechas, horarios, cupos y aportes vigentes se publican en la agenda oficial de ASORA.');
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. SECCIÓN GALERÍA Y COMUNIDAD
+        // ---------------------------------------------------------------------
+        function renderCommunityFeed() {
+            const container = document.getElementById('community-sightings-grid');
+            if (!container) return;
+            const searchQuery = (document.getElementById('gallery-search')?.value || '').toLowerCase();
+            const speciesFilter = document.getElementById('gallery-species-filter')?.value || 'all';
+
+            const filtered = sightingsData.filter(item => {
+                const matchSpecies = speciesFilter === 'all' || item.species === speciesFilter;
+                const matchSearch = item.species.toLowerCase().includes(searchQuery) ||
+                                    item.location.toLowerCase().includes(searchQuery) ||
+                                    item.observer.toLowerCase().includes(searchQuery) ||
+                                    item.notes.toLowerCase().includes(searchQuery);
+                return matchSpecies && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500 text-sm">
+                        ${sightingsData.length
+                            ? 'No se encontraron avistamientos con esos filtros. ¡Probá con otra búsqueda!'
+                            : 'Todavía no hay avistamientos enviados por usuarios. Cuando alguien registre uno, aparecerá aquí y en los mapas.'}
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.slice(0, 6).map(item => `
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-full bg-asora-mint text-asora-forest font-bold text-xs flex items-center justify-center">
+                                    ${escapeHtml(item.observer.charAt(0))}
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-900">${escapeHtml(item.observer)}</p>
+                                    <p class="text-[11px] text-gray-500">${escapeHtml(item.location.split(',')[0])} · ${escapeHtml(item.timeAgo)}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 items-start">
+                            <img src="${escapeHtml(item.image)}" onerror="handleBirdImgError(this, '${escapeHtml(item.species)}')" alt="${escapeHtml(item.species)}" class="bird-photo w-24 h-24 rounded-xl flex-shrink-0 border border-gray-100">
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-gray-700 leading-snug line-clamp-3">"${escapeHtml(item.notes)}"</p>
+                                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${item.status === 'Revisado' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                    <i class="ph-fill ${item.status === 'Revisado' ? 'ph-check-circle' : 'ph-clock'}"></i>
+                                    ${escapeHtml(item.status)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+                        <span class="flex items-center gap-1 truncate">
+                            <i class="ph-fill ph-map-pin text-asora-emerald"></i>
+                            ${escapeHtml(item.location)}
+                        </span>
+                        <span class="font-semibold text-asora-forest shrink-0">${escapeHtml(item.species)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openSpeciesModal(speciesName) {
+            const info = speciesCatalog[speciesName];
+            if (!info) return;
+
+            const modalImg = document.getElementById('sp-modal-img');
+            modalImg.onerror = function() { handleBirdImgError(this, speciesName); };
+            modalImg.src = info.image;
+
+            document.getElementById('sp-modal-title').textContent = `${speciesName} (${info.guarani})`;
+            document.getElementById('sp-modal-sci').textContent = info.scientific;
+            document.getElementById('sp-modal-desc').textContent = info.desc;
+            document.getElementById('sp-modal-diet').textContent = info.diet;
+            document.getElementById('sp-modal-zones').textContent = info.zones;
+
+            document.getElementById('sp-modal-map-btn').onclick = function() {
+                closeSpeciesModal();
+                switchTab('mapa');
+            };
+
+            document.getElementById('species-modal').classList.remove('hidden');
+        }
+
+        function closeSpeciesModal() {
+            document.getElementById('species-modal').classList.add('hidden');
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. NOTIFICACIONES TOAST
+        // ---------------------------------------------------------------------
+        function showToast(message) {
+            showNotification(message, false);
+        }
+
+        function showErrorToast(message) {
+            showNotification(message, true);
+        }
+
+        function showNotification(message, isError) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border flex items-center gap-3 text-sm font-medium max-w-sm animate-[fadeIn_0.2s_ease-out] ${
+                isError ? 'bg-red-900 text-white border-red-500' : 'bg-asora-forest text-white border-asora-emerald'
+            }`;
+            const icon = document.createElement('i');
+            icon.className = `ph-fill ${isError ? 'ph-warning-circle text-red-200' : 'ph-check-circle text-emerald-300'} text-xl flex-shrink-0`;
+            const text = document.createElement('span');
+            text.textContent = message;
+            toast.append(icon, text);
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ---------------------------------------------------------------------
+        // INICIALIZACIÓN
+        // ---------------------------------------------------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            initHomeMap();
+            renderCommunityFeed();
+            refreshPublicAgenda();
+            connectLiveUpdates();
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    const menu = document.getElementById('mobile-menu');
+                    if (menu && !menu.classList.contains('hidden')) {
+                        toggleMobileMenu(false);
+                    }
+                    const quickMenu = document.getElementById('quick-actions-menu');
+                    if (quickMenu && !quickMenu.classList.contains('hidden')) {
+                        toggleQuickActions();
+                    }
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                const quickMenu = document.getElementById('quick-actions-menu');
+                const quickButton = document.getElementById('quick-actions-btn');
+                if (quickMenu && quickButton && !quickMenu.classList.contains('hidden')
+                    && !quickMenu.contains(event.target) && !quickButton.contains(event.target)) {
+                    toggleQuickActions();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

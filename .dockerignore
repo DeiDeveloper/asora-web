@@ -1,0 +1,6 @@
+.git
+**/.env
+**/data/
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
