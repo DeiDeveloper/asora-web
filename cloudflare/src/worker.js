@@ -422,8 +422,7 @@ async function resetRate(env, request, action) {
 async function verifyAdminPassword(password, hash) {
     const [algorithm, iterationText, saltText, expectedText] = hash.split(':');
     const iterations = Number(iterationText);
-    if (algorithm !== 'pbkdf2-sha256' || !Number.isInteger(iterations) || iterations < 100000
-        || iterations > 1000000 || !saltText || !expectedText) {
+    if (algorithm !== 'pbkdf2-sha256' || iterations !== 100000 || !saltText || !expectedText) {
         throw new HttpError(503, 'El hash de la contraseña administrativa no está configurado correctamente.');
     }
     let salt;
