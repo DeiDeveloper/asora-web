@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Reportá avistamientos de aves y consultá actividades de ASORA Paraguay.">
+    <title>ASORA Paraguay | Monitoreo ciudadano</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, sans-serif;
+            color: #173b2a;
+            background: #f4f7f1;
+        }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+        }
+        main {
+            width: min(36rem, calc(100% - 3rem));
+            padding: 3rem;
+            border: 1px solid #dce7dc;
+            border-radius: 1.25rem;
+            background: white;
+            box-shadow: 0 1rem 3rem #173b2a12;
+        }
+        h1 { margin-top: 0; }
+        p { line-height: 1.6; }
+        .links { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+        a {
+            display: inline-block;
+            padding: .8rem 1rem;
+            border-radius: .6rem;
+            background: #17613d;
+            color: white;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        a.secondary { background: #e8f0e9; color: #173b2a; }
+        a:focus-visible { outline: 3px solid #d88b27; outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>ASORA Paraguay</h1>
+        <p>Monitoreo ciudadano de guacamayos y loros. Registrá avistamientos en el mapa y consultá las actividades de la comunidad.</p>
+        <div class="links">
+            <a href="https://asora-paraguay.dedierdelvalle.workers.dev/">Abrir sitio interactivo</a>
+            <a class="secondary" href="https://asora-paraguay.dedierdelvalle.workers.dev/admin">Consola administrativa</a>
+        </div>
+    </main>
+</body>
+</html>
