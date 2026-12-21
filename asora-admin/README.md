@@ -10,10 +10,9 @@ Necesitás Node.js 24 o posterior, una cuenta gratuita de Cloudflare y acceso a 
 cd .\cloudflare
 npm install
 npx wrangler login
-npm run db:create
 ```
 
-`db:create` muestra un `database_id`. Abrí `wrangler.jsonc` y reemplazá el valor de ejemplo `00000000000000000000000000000000` por ese identificador. Después crea las tablas de la base remota:
+La base D1 `asora-paraguay` ya está creada y vinculada en `wrangler.jsonc`. Si desplegás una copia en otra cuenta, ejecutá `npm run db:create` y reemplazá allí el `database_id` por el que informe Wrangler. Aplicá el esquema remoto:
 
 ```powershell
 npm run db:migrate:remote

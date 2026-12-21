@@ -23,13 +23,12 @@ Necesitás una cuenta de Cloudflare. Desde `cloudflare`:
 
 ```powershell
 npx wrangler login
-npm run db:create
+npm run db:migrate:remote
 ```
 
-Copiá el `database_id` que Wrangler informa y reemplazá el valor de ejemplo en `wrangler.jsonc`. Luego crea el esquema remoto y configura los secretos:
+La base D1 `asora-paraguay` ya está creada y vinculada en `wrangler.jsonc`. Si estás desplegando una copia en otra cuenta, ejecutá `npm run db:create` y reemplazá allí el `database_id` por el que informe Wrangler. Configurá los secretos:
 
 ```powershell
-npm run db:migrate:remote
 npm run hash-admin
 npx wrangler secret put ADMIN_PASSWORD_HASH
 ```
