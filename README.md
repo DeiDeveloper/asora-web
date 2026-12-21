@@ -1,61 +1,70 @@
-# ASORA Paraguay: web, API y consola privada
+# ASORA Paraguay
 
-El servicio Node.js aloja el sitio público, una API compartida y la consola administrativa privada. Los avistamientos y reservas se guardan en SQLite; la agenda pública contiene solo actividades futuras que se publiquen desde la consola.
-
-## Requisitos
-
-- Node.js 24 o posterior (usa `node:sqlite`; no necesita paquetes npm externos).
-- Para compartir los datos entre personas, el servicio debe estar publicado en Internet con HTTPS y almacenamiento persistente.
+Aplicación web para reportes comunitarios de aves, agenda y reservas. El sitio y la API se publican juntos en Cloudflare Workers: D1 conserva los datos y un Durable Object distribuye las actualizaciones en tiempo real.
 
 ## Desarrollo local
 
-Desde esta carpeta:
+Requisitos: Node.js 24 o posterior.
+
+Desde PowerShell, en la carpeta `cloudflare`:
 
 ```powershell
-node --version
-npm.cmd test
-npm.cmd start
+npm install
+npm run build
+npm run db:migrate:local
+npm run dev
 ```
 
-La web queda en `http://localhost:4173/` y la consola en `http://localhost:4173/admin`. Para iniciar sesión localmente también hay que configurar `ADMIN_PASSWORD_HASH` y `SESSION_SECRET`; en producción son obligatorios.
+La web queda en `http://localhost:8787` y la consola privada en `http://localhost:8787/admin`.
 
-Generá un hash interactivo de la contraseña administrativa:
+## Publicar en Cloudflare
+
+Necesitás una cuenta de Cloudflare. Desde `cloudflare`:
 
 ```powershell
-node server.js --hash-admin
+npx wrangler login
+npm run db:create
 ```
 
-Guardá el valor que imprime en `ADMIN_PASSWORD_HASH` como variable secreta del alojamiento. Usá una contraseña única de al menos 16 caracteres y no la publiques en el repositorio.
+Copiá el `database_id` que Wrangler informa y reemplazá el valor de ejemplo en `wrangler.jsonc`. Luego crea el esquema remoto y configura los secretos:
 
-Variables:
+```powershell
+npm run db:migrate:remote
+npm run hash-admin
+npx wrangler secret put ADMIN_PASSWORD_HASH
+```
 
-| Variable | Uso |
-| --- | --- |
-| `PORT` | Puerto HTTP asignado por la plataforma (predeterminado: `4173`). |
-| `DATA_DIR` | Carpeta persistente para `asora.sqlite` (predeterminado local: `asora-admin/data`). |
-| `ADMIN_PASSWORD_HASH` | Hash generado por `node server.js --hash-admin`. |
-| `SESSION_SECRET` | Secreto aleatorio de al menos 32 caracteres para firmar sesiones. |
-| `ALLOWED_ORIGINS` | Orígenes web adicionales permitidos; normalmente no se necesita porque la API y la web comparten origen. |
+`hash-admin` solicita una contraseña administrativa única de al menos 16 caracteres y genera el hash para cargar como secreto. No guardes la contraseña ni el hash en el repositorio.
 
-## Publicar en Render
+Generá y carga también el secreto para firmar las sesiones:
 
-El archivo `../render.yaml` define un servicio Docker con HTTPS de Render, comprobación de salud y disco persistente montado en `/var/data`. El plan configurado requiere soporte de disco persistente.
+```powershell
+$sessionSecret = node -p "require('node:crypto').randomBytes(48).toString('base64url')"
+$sessionSecret | npx wrangler secret put SESSION_SECRET
+Remove-Variable sessionSecret
+```
 
-1. Subí este proyecto a un repositorio privado de GitHub.
-2. En la raíz del proyecto generá el hash: `node asora-admin/server.js --hash-admin`.
-3. En Render, creá un Blueprint desde ese repositorio y cargá el hash solicitado como `ADMIN_PASSWORD_HASH`. Render genera `SESSION_SECRET`.
-4. Esperá que `/api/health` esté disponible; abrí la URL del sitio y `/admin`.
-5. Iniciá sesión y publicá las fechas reales desde **Agenda y talleres**.
+Finalmente, compila los recursos web y publica el Worker:
 
-La base de datos queda en el disco persistente de Render. No pongas contraseñas ni datos privados en archivos versionados. La consola requiere autenticación y las reservas solo se consultan desde ahí.
+```powershell
+npm run deploy
+```
 
-## API principal
+Wrangler informa la URL pública. Abrí esa dirección para el sitio y añadí `/admin` para la consola.
 
-- `GET /api/health`: estado del servicio.
-- `GET /api/sightings` y `POST /api/sightings`: avistamientos aportados por usuarios.
-- `GET /api/agenda`: actividades futuras publicadas.
-- `POST /api/bookings`: enviar una reserva para confirmación.
-- `GET /api/events`: avistamientos y agenda en vivo (SSE), sin datos de reservas.
-- `GET /api/admin/stream` y `/api/admin/*`: actualizaciones y operaciones privadas disponibles tras iniciar sesión en `/admin`.
+## Funcionamiento
 
-Los reportes marcados como descartados no aparecen en los mapas o en la galería pública; se conservan para administración hasta que se eliminen.
+- Los avistamientos provienen de reportes enviados por usuarios; no hay ubicaciones precargadas.
+- La ubicación del dispositivo solo centra el mapa. El usuario marca manualmente el punto del avistamiento.
+- Los reportes y las actividades se guardan en D1 y las actualizaciones públicas se transmiten en vivo.
+- Las reservas y sus datos personales solo se entregan a la consola administrativa autenticada.
+- La web, la API y el canal de actualizaciones comparten el mismo origen. GitHub Pages sirve archivos estáticos y no reemplaza el despliegue del Worker.
+
+## Validación
+
+```powershell
+npm test
+npm run check
+```
+
+El sitio requiere conexión a Internet para cargar los mapas y permiso del navegador para centrar la ubicación actual. Si no se concede el permiso, el punto se puede seleccionar manualmente.

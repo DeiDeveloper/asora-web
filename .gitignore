@@ -1,5 +1,9 @@
 asora-admin/.env
 asora-admin/data/
+cloudflare/.dev.vars
+cloudflare/.wrangler/
+cloudflare/node_modules/
+cloudflare/public/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

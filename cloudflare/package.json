@@ -1,0 +1,23 @@
+{
+  "name": "asora-paraguay-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/copy-assets.js",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "db:create": "wrangler d1 create asora-paraguay",
+    "db:migrate:local": "wrangler d1 migrations apply asora-paraguay --local",
+    "db:migrate:remote": "wrangler d1 migrations apply asora-paraguay --remote",
+    "hash-admin": "node scripts/hash-admin.js",
+    "test": "node --test",
+    "check": "node --check src/worker.js && node --check src/live-updates.js && node --check scripts/copy-assets.js && node --check scripts/hash-admin.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
